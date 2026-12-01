@@ -1,9 +1,5 @@
-import {
-  asyncCookieStorage,
-  CookieStorage,
-  newCookieStorage,
-  syncCookieStorage,
-} from '../../src/tracker/cookie_storage';
+import { asyncCookieStorage, newCookieStorage, syncCookieStorage } from '../../src/tracker/cookie_storage';
+import { CookieStore } from '../../src';
 import { createTracker } from '../helpers';
 
 test('cookieStorage sets, gets, and deletes value', () => {
@@ -74,7 +70,7 @@ test('writes the latest cookie value', (done) => {
   }, 100);
 });
 
-describe('custom cookieStorage', () => {
+describe('cookieStore option', () => {
   let cookieJar: string;
 
   beforeEach(() => {
@@ -89,30 +85,67 @@ describe('custom cookieStorage', () => {
     jest.restoreAllMocks();
   });
 
-  const renamingCookieStorage: CookieStorage = {
-    ...syncCookieStorage,
-    getCookie: (name) => syncCookieStorage.getCookie(`renamed${name}`),
-    setCookie: (name, ...rest) => syncCookieStorage.setCookie(`renamed${name}`, ...rest),
-    deleteCookie: (name, ...rest) => syncCookieStorage.deleteCookie(`renamed${name}`, ...rest),
-  };
+  const renaming = (store: CookieStore): CookieStore => ({
+    get: (name) => store.get(`renamed${name}`),
+    set: (name, value, attributes) => store.set(`renamed${name}`, value, attributes),
+    delete: (name, attributes) => store.delete(`renamed${name}`, attributes),
+  });
 
-  test('the tracker writes its cookies through the configured storage', () => {
-    createTracker({ cookieStorage: renamingCookieStorage });
+  test('the tracker writes its cookies through the wrapper', () => {
+    createTracker({ cookieStore: renaming });
 
     expect(cookieJar).toContain('renamed_sp_id.');
     expect(cookieJar).toContain('renamed_sp_ses.');
     expect(cookieJar).not.toMatch(/(^|;\s*)_sp_id\./);
   });
 
-  test('the tracker deletes its cookies through the configured storage', () => {
-    const storage = { ...renamingCookieStorage, deleteCookie: jest.fn() };
-    const tracker = createTracker({ cookieStorage: storage });
+  test('the tracker deletes its cookies through the wrapper', () => {
+    const deleted: string[] = [];
+    const tracker = createTracker({
+      cookieStore: (store) => ({
+        ...store,
+        delete: (name, attributes) => {
+          deleted.push(name);
+          store.delete(name, attributes);
+        },
+      }),
+    });
 
     tracker?.clearUserData();
 
-    const deletedNames = storage.deleteCookie.mock.calls.map(([name]) => name);
-    expect(deletedNames).toEqual(
+    expect(deleted).toEqual(
       expect.arrayContaining([expect.stringMatching(/^_sp_id\./), expect.stringMatching(/^_sp_ses\./)])
     );
+  });
+
+  test('a new session cookie is still written synchronously with async cookie writes', () => {
+    jest.useFakeTimers();
+    const tracker = createTracker({ cookieStore: renaming }, undefined, false);
+
+    expect(cookieJar).toContain('renamed_sp_ses.');
+    tracker?.newSession();
+    expect(cookieJar).toContain(tracker?.getDomainUserInfo().slice(1).join('.'));
+    jest.useRealTimers();
+  });
+
+  test('falls back to the built-in store when the wrapper throws', () => {
+    const warn = jest.spyOn(console, 'warn').mockImplementation(() => {});
+    createTracker({
+      cookieStore: () => ({
+        get: () => {
+          throw new Error('boom');
+        },
+        set: () => {
+          throw new Error('boom');
+        },
+        delete: () => {
+          throw new Error('boom');
+        },
+      }),
+    });
+
+    expect(cookieJar).toMatch(/(^|;\s*)_sp_id\./);
+    expect(cookieJar).toMatch(/(^|;\s*)_sp_ses\./);
+    expect(warn).toHaveBeenCalledTimes(1);
   });
 });

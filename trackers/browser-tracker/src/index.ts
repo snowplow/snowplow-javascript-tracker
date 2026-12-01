@@ -48,7 +48,8 @@ import {
   EventStorePayload,
   EventStoreConfiguration,
   LocalStorageEventStoreConfigurationBase,
-  CookieStorage,
+  CookieStore,
+  CookieAttributes,
 } from '@snowplow/browser-tracker-core';
 import {
   version,
@@ -100,7 +101,8 @@ export {
   EventStorePayload,
   EmitterConfigurationBase,
   LocalStorageEventStoreConfigurationBase,
-  CookieStorage,
+  CookieStore,
+  CookieAttributes,
   CorePlugin,
   CorePluginConfiguration,
   TrackerCore,

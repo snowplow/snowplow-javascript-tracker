@@ -2,7 +2,7 @@
   "changes": [
     {
       "packageName": "@snowplow/browser-tracker",
-      "comment": "Add cookieStorage option to customise how the tracker reads, writes and deletes its cookies",
+      "comment": "Add experimental cookieStore option to wrap how the tracker reads, writes and deletes its cookies",
       "type": "none"
     }
   ],

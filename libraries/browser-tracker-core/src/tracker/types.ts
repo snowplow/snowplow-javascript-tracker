@@ -6,7 +6,6 @@ import {
   CorePluginConfiguration,
 } from '@snowplow/tracker-core';
 import { SharedState } from '../state';
-import { CookieStorage } from './cookie_storage';
 import { EmitterConfigurationBase, EventStoreConfiguration } from '@snowplow/tracker-core';
 
 type RequireAtLeastOne<T> = { [K in keyof T]-?: Required<Pick<T, K>> & Partial<Pick<T, Exclude<keyof T, K>>> }[keyof T];
@@ -31,6 +30,25 @@ export type StateStorageStrategy = 'cookieAndLocalStorage' | 'cookie' | 'localSt
 export type Platform = 'web' | 'mob' | 'pc' | 'srv' | 'app' | 'tv' | 'cnsl' | 'iot';
 /* The supported Cookie SameSite values */
 export type CookieSameSite = 'None' | 'Lax' | 'Strict';
+
+/** Attributes the tracker sets on its cookies. */
+export interface CookieAttributes {
+  /** Lifetime in seconds. Unset for a session cookie. */
+  ttl?: number;
+  path?: string;
+  domain?: string;
+  sameSite?: CookieSameSite;
+  secure?: boolean;
+}
+
+/** Key-value access to the tracker's cookies. Values are opaque strings. */
+export interface CookieStore {
+  /** Returns undefined if the cookie is not set. */
+  get(name: string): string | undefined;
+  /** Returns false if the cookie can't be stored. */
+  set(name: string, value: string, attributes: CookieAttributes): boolean;
+  delete(name: string, attributes: Omit<CookieAttributes, 'ttl'>): void;
+}
 
 /* Available configuration for the extended cross domain linker */
 export type ExtendedCrossDomainLinkerAttributes = {
@@ -227,12 +245,13 @@ export type TrackerConfiguration = {
    */
   synchronousCookieWrite?: boolean;
   /**
-   * Custom storage the tracker uses to read, write and delete its cookies.
-   * Wrap `syncCookieStorage` or `asyncCookieStorage` to e.g. rename or mirror cookies.
-   * Takes precedence over `synchronousCookieWrite`, and `flushPendingCookies` does not flush it.
-   * @defaultValue `asyncCookieStorage`, or `syncCookieStorage` when `synchronousCookieWrite` is set
+   * Wraps the built-in store the tracker uses to read, write and delete its cookies, e.g. to rename or mirror them.
+   * Covers the `_sp_id`, `_sp_ses`, opt-out and business user ID cookies; this list may grow.
+   * Not used with the `localStorage` state storage strategy. Batched writes stay internal and are still flushed.
+   * If the wrapper throws, the tracker falls back to the built-in store and logs a warning once.
+   * @experimental
    */
-  cookieStorage?: CookieStorage;
+  cookieStore?: (store: CookieStore) => CookieStore;
   /**
    * When set to `true`, the tracker will not attach the `client_session` context entity to events
    * when running inside a mobile WebView (i.e. when a Snowplow V2 WebView interface is detected).
