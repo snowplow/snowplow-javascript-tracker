@@ -74,7 +74,7 @@ import {
   ACTIVITY_METRICS_SCHEMA,
 } from './schemata';
 import { getBrowserProperties, makeDimension } from '../helpers/browser_props';
-import { asyncCookieStorage, syncCookieStorage } from './cookie_storage';
+import { asyncCookieStorage, syncCookieStorage, wrapCookieStorage } from './cookie_storage';
 
 declare global {
   interface Navigator {
@@ -180,8 +180,10 @@ export function Tracker(
         };
       };
 
-    // Create a new cookie storage instance with synchronous cookie write if configured
-    const cookieStorage = trackerConfiguration.synchronousCookieWrite ? syncCookieStorage : asyncCookieStorage;
+    const builtInCookieStorage = trackerConfiguration.synchronousCookieWrite ? syncCookieStorage : asyncCookieStorage;
+    const cookieStorage = trackerConfiguration.cookieStore
+      ? wrapCookieStorage(builtInCookieStorage, trackerConfiguration.cookieStore)
+      : builtInCookieStorage;
 
     // Get all injected plugins
     browserPlugins.push(getBrowserDataPlugin());
