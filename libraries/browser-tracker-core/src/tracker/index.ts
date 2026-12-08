@@ -65,6 +65,7 @@ import {
   incrementEventIndexInIdCookie,
   emptyIdCookie,
   eventIndexFromIdCookie,
+  isValidDomainUserId,
 } from './id_cookie';
 import {
   CLIENT_SESSION_SCHEMA,
@@ -167,6 +168,16 @@ export function Tracker(
         return config.anonymousTracking?.withServerAnonymisation === true;
       },
       getAnonymousTracking = (config: TrackerConfiguration) => !!config.anonymousTracking,
+      getSuppliedDomainUserId = (config: TrackerConfiguration) => {
+        if (config.domainUserId === undefined) {
+          return undefined;
+        }
+        if (isValidDomainUserId(config.domainUserId)) {
+          return config.domainUserId;
+        }
+        LOG.warn(`Ignoring domainUserId "${config.domainUserId}": it must be a UUID. A random ID will be used.`);
+        return undefined;
+      },
       isBrowserContextAvailable = trackerConfiguration?.contexts?.browser ?? false,
       isWebPageContextAvailable = trackerConfiguration?.contexts?.webPage ?? true,
       getExtendedCrossDomainTrackingConfiguration = (crossDomainTrackingConfig: ExtendedCrossDomainLinkerOptions) => {
@@ -285,6 +296,9 @@ export function Tracker(
       domainHash: string,
       // Domain unique user ID
       domainUserId: string,
+      // Domain user ID supplied by the page (e.g. minted by the server for SSR).
+      // Adopted only if no domain user ID is stored yet; kept pending while anonymous tracking is on.
+      suppliedDomainUserId = getSuppliedDomainUserId(trackerConfiguration),
       // ID for the current session
       memorizedSessionId: string,
       // Index for the current session - kept in memory in case cookies are disabled
@@ -762,6 +776,8 @@ export function Tracker(
       if (!configuration?.preserveUser) {
         domainUserId = configAnonymousTracking ? '' : uuid();
         businessUserId = null;
+        // The user identity was reset on purpose, so the supplied ID must not be resurrected later
+        suppliedDomainUserId = undefined;
       }
     }
 
@@ -798,7 +814,11 @@ export function Tracker(
       const sesCookieSet = configStateStorageStrategy != 'none' && !!getSnowplowCookieValue('ses');
       const idCookie = loadDomainUserIdCookie();
 
-      domainUserId = initializeDomainUserId(idCookie, configAnonymousTracking);
+      domainUserId = initializeDomainUserId(idCookie, configAnonymousTracking, suppliedDomainUserId);
+      if (!configAnonymousTracking) {
+        // Consumed: either adopted, or an already stored ID took precedence
+        suppliedDomainUserId = undefined;
+      }
 
       if (!sesCookieSet) {
         memorizedSessionId = startNewIdCookieSession(idCookie);

@@ -550,6 +550,7 @@ export type TrackerConfiguration = {
     stateStorageStrategy?: StateStorageStrategy;
     resetActivityTrackingOnPageView?: boolean;
     anonymousTracking?: AnonymousTrackingOptions;
+    domainUserId?: string;
     contexts?: BuiltInContexts;
     plugins?: Array<BrowserPlugin>;
     onSessionUpdateCallback?: (updatedSession: ClientSession) => void;

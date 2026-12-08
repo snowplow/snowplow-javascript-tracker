@@ -171,6 +171,22 @@ export type TrackerConfiguration = {
    */
   anonymousTracking?: AnonymousTrackingOptions;
   /**
+   * Domain user ID (`duid`) to use when the tracker has no stored domain user ID yet,
+   * instead of generating a random one. Must be a UUID string.
+   *
+   * Intended for server-side rendering: on a first visit the server finds no `_sp_id` cookie,
+   * mints a UUID (e.g. to fetch experiment assignments for it) and embeds it in the page,
+   * so that the browser tracker adopts the same ID.
+   *
+   * - If a domain user ID is already stored (in the `_sp_id` cookie or local storage), it is kept and this option is ignored.
+   * - Invalid values (not a UUID) are ignored with a warning, and a random ID is generated as usual.
+   * - While anonymous tracking is enabled, the ID is neither used nor stored. It is adopted when
+   *   anonymous tracking is disabled, unless an ID was stored in the meantime.
+   * - It is stored only where the tracker would store a generated ID (per `stateStorageStrategy`).
+   * - `clearUserData()` discards it, so a new random ID is generated afterwards.
+   */
+  domainUserId?: string;
+  /**
    * Use to configure built in contexts
    * @defaultValue `{ webPage: true, session: false, browser: false }`
    */
