@@ -1,5 +1,5 @@
 import { LOG, Payload } from '@snowplow/tracker-core';
-import { TrackerConfiguration } from '../../src';
+import { TrackerConfiguration, cookie } from '../../src';
 import { createTestIdCookie, createTracker } from '../helpers';
 
 const DOMAIN_USER_ID = '5f3c1b8e-6d2a-4c7e-9b41-2a8d0e7f6c13';
@@ -14,11 +14,6 @@ function clearCookies() {
       document.cookie = `${name}=; Expires=Thu, 01 Jan 1970 00:00:00 GMT; Path=/; Domain=snowplow-js-tracker.local`;
     }
   });
-}
-
-function getCookie(name: string) {
-  const match = document.cookie.match(new RegExp('(^|;)\\s*' + name.replace(/\./g, '\\.') + '=([^;]*)'));
-  return match ? decodeURIComponent(match[2]) : undefined;
 }
 
 function storedDomainUserId(cookieValue?: string | null) {
@@ -51,7 +46,7 @@ describe('domainUserId tracker configuration', () => {
     const { tracker, payloads } = trackerWithPayloads({ domainUserId: DOMAIN_USER_ID });
 
     expect(tracker.getDomainUserId()).toBe(DOMAIN_USER_ID);
-    expect(storedDomainUserId(getCookie(tracker.getCookieName('id')))).toBe(DOMAIN_USER_ID);
+    expect(storedDomainUserId(cookie(tracker.getCookieName('id')))).toBe(DOMAIN_USER_ID);
 
     tracker.trackPageView();
     expect(payloads[0].duid).toBe(DOMAIN_USER_ID);
@@ -64,7 +59,7 @@ describe('domainUserId tracker configuration', () => {
     const { tracker, payloads } = trackerWithPayloads({ domainUserId: DOMAIN_USER_ID });
 
     expect(tracker.getDomainUserId()).toBe(EXISTING_ID);
-    expect(storedDomainUserId(getCookie(tracker.getCookieName('id')))).toBe(EXISTING_ID);
+    expect(storedDomainUserId(cookie(tracker.getCookieName('id')))).toBe(EXISTING_ID);
 
     tracker.trackPageView();
     expect(payloads[0].duid).toBe(EXISTING_ID);
@@ -96,7 +91,7 @@ describe('domainUserId tracker configuration', () => {
 
     expect(tracker.getDomainUserId()).toBe(DOMAIN_USER_ID);
     expect(storedDomainUserId(localStorage.getItem(tracker.getCookieName('id')))).toBe(DOMAIN_USER_ID);
-    expect(getCookie(tracker.getCookieName('id'))).toBeUndefined();
+    expect(cookie(tracker.getCookieName('id'))).toBe('');
   });
 
   it('does not store domainUserId with stateStorageStrategy none, like a generated ID', () => {
@@ -106,7 +101,7 @@ describe('domainUserId tracker configuration', () => {
     tracker.trackPageView();
     control.trackPageView();
 
-    expect(getCookie(tracker.getCookieName('id'))).toBeUndefined();
+    expect(cookie(tracker.getCookieName('id'))).toBe('');
     expect(localStorage.getItem(tracker.getCookieName('id'))).toBeNull();
     // With no state storage the tracker sends no duid at all, configured or generated
     expect(payloads[0].duid).toBeUndefined();
@@ -118,12 +113,12 @@ describe('domainUserId tracker configuration', () => {
 
     tracker.trackPageView();
     expect(payloads[0].duid).toBeFalsy();
-    expect(getCookie(tracker.getCookieName('id'))).toBeUndefined();
+    expect(cookie(tracker.getCookieName('id'))).toBe('');
 
     tracker.disableAnonymousTracking();
 
     expect(tracker.getDomainUserId()).toBe(DOMAIN_USER_ID);
-    expect(storedDomainUserId(getCookie(tracker.getCookieName('id')))).toBe(DOMAIN_USER_ID);
+    expect(storedDomainUserId(cookie(tracker.getCookieName('id')))).toBe(DOMAIN_USER_ID);
     tracker.trackPageView();
     expect(payloads[1].duid).toBe(DOMAIN_USER_ID);
   });
@@ -136,8 +131,8 @@ describe('domainUserId tracker configuration', () => {
 
     tracker.trackPageView();
     expect(payloads[0].duid).toBeFalsy();
-    const anonymousCookie = getCookie(tracker.getCookieName('id'));
-    expect(anonymousCookie).toBeDefined();
+    const anonymousCookie = cookie(tracker.getCookieName('id'));
+    expect(anonymousCookie).toBeTruthy();
     expect(anonymousCookie).not.toContain(DOMAIN_USER_ID);
 
     tracker.disableAnonymousTracking();
