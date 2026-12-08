@@ -136,22 +136,22 @@ describe('initializeDomainUserId', () => {
     expect(duid).toBeFalsy();
   });
 
-  it('Uses the supplied ID instead of generating one', () => {
-    const supplied = '5f3c1b8e-6d2a-4c7e-9b41-2a8d0e7f6c13';
+  it('Uses domainUserId instead of generating one', () => {
+    const configDomainUserId = '5f3c1b8e-6d2a-4c7e-9b41-2a8d0e7f6c13';
     const idCookie = parseIdCookie('', '', '', 0);
-    const duid = initializeDomainUserId(idCookie, false, supplied);
+    const duid = initializeDomainUserId(idCookie, false, configDomainUserId);
 
-    expect(duid).toBe(supplied);
-    expect(domainUserIdFromIdCookie(idCookie)).toBe(supplied);
+    expect(duid).toBe(configDomainUserId);
+    expect(domainUserIdFromIdCookie(idCookie)).toBe(configDomainUserId);
   });
 
-  it('Prefers the existing ID over the supplied ID', () => {
+  it('Prefers the existing ID over domainUserId', () => {
     const idCookie = parseIdCookie(`abc.1653632272.10.1653632272.1653632272`, '', '', 0);
 
     expect(initializeDomainUserId(idCookie, false, '5f3c1b8e-6d2a-4c7e-9b41-2a8d0e7f6c13')).toBe('abc');
   });
 
-  it('Ignores the supplied ID in case of anonymous tracking', () => {
+  it('Ignores domainUserId in case of anonymous tracking', () => {
     const duid = initializeDomainUserId(parseIdCookie('', '', '', 0), true, '5f3c1b8e-6d2a-4c7e-9b41-2a8d0e7f6c13');
 
     expect(duid).toBeFalsy();
