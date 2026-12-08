@@ -171,6 +171,14 @@ export type TrackerConfiguration = {
    */
   anonymousTracking?: AnonymousTrackingOptions;
   /**
+   * The domain user ID to use if the id cookie has none, instead of generating a new one.
+   * Use it to share the domain user ID with a server that renders the page on the first visit.
+   * Must be a UUID, other values are ignored.
+   * An existing domain user ID in the id cookie is never replaced.
+   * Not used while anonymous tracking is enabled, or after `clearUserData`.
+   */
+  domainUserId?: string;
+  /**
    * Use to configure built in contexts
    * @defaultValue `{ webPage: true, session: false, browser: false }`
    */

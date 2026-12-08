@@ -44,6 +44,7 @@ import {
   firstEventTsInMsFromIdCookie,
   incrementEventIndexInIdCookie,
   initializeDomainUserId,
+  isValidDomainUserId,
   lastVisitTsFromIdCookie,
   nowTsFromIdCookie,
   parseIdCookie,
@@ -133,6 +134,45 @@ describe('initializeDomainUserId', () => {
     let duid = initializeDomainUserId(parseIdCookie('', '', '', 0), true);
 
     expect(duid).toBeFalsy();
+  });
+
+  it('Uses domainUserId instead of generating one', () => {
+    const configDomainUserId = '5f3c1b8e-6d2a-4c7e-9b41-2a8d0e7f6c13';
+    const idCookie = parseIdCookie('', '', '', 0);
+    const duid = initializeDomainUserId(idCookie, false, configDomainUserId);
+
+    expect(duid).toBe(configDomainUserId);
+    expect(domainUserIdFromIdCookie(idCookie)).toBe(configDomainUserId);
+  });
+
+  it('Prefers the existing ID over domainUserId', () => {
+    const idCookie = parseIdCookie(`abc.1653632272.10.1653632272.1653632272`, '', '', 0);
+
+    expect(initializeDomainUserId(idCookie, false, '5f3c1b8e-6d2a-4c7e-9b41-2a8d0e7f6c13')).toBe('abc');
+  });
+
+  it('Ignores domainUserId in case of anonymous tracking', () => {
+    const duid = initializeDomainUserId(parseIdCookie('', '', '', 0), true, '5f3c1b8e-6d2a-4c7e-9b41-2a8d0e7f6c13');
+
+    expect(duid).toBeFalsy();
+  });
+});
+
+describe('isValidDomainUserId', () => {
+  it('Accepts UUIDs in any case and version', () => {
+    expect(isValidDomainUserId('5f3c1b8e-6d2a-4c7e-9b41-2a8d0e7f6c13')).toBe(true);
+    expect(isValidDomainUserId('5F3C1B8E-6D2A-4C7E-9B41-2A8D0E7F6C13')).toBe(true);
+    expect(isValidDomainUserId('01890a5d-ac96-774b-bcce-b302099a8057')).toBe(true);
+  });
+
+  it('Rejects anything else', () => {
+    expect(isValidDomainUserId('')).toBe(false);
+    expect(isValidDomainUserId('abc')).toBe(false);
+    expect(isValidDomainUserId('5f3c1b8e6d2a4c7e9b412a8d0e7f6c13')).toBe(false);
+    expect(isValidDomainUserId('5f3c1b8e-6d2a-4c7e-9b41-2a8d0e7f6c13.1')).toBe(false);
+    expect(isValidDomainUserId(' 5f3c1b8e-6d2a-4c7e-9b41-2a8d0e7f6c13')).toBe(false);
+    expect(isValidDomainUserId(undefined)).toBe(false);
+    expect(isValidDomainUserId(123)).toBe(false);
   });
 });
 

@@ -65,6 +65,7 @@ import {
   incrementEventIndexInIdCookie,
   emptyIdCookie,
   eventIndexFromIdCookie,
+  isValidDomainUserId,
 } from './id_cookie';
 import {
   CLIENT_SESSION_SCHEMA,
@@ -285,6 +286,8 @@ export function Tracker(
       domainHash: string,
       // Domain unique user ID
       domainUserId: string,
+      // Domain user ID to use if the id cookie has none
+      configDomainUserId = trackerConfiguration.domainUserId,
       // ID for the current session
       memorizedSessionId: string,
       // Index for the current session - kept in memory in case cookies are disabled
@@ -323,6 +326,11 @@ export function Tracker(
       { useExtendedCrossDomainLinker, collectCrossDomainAttributes } = getExtendedCrossDomainTrackingConfiguration(
         trackerConfiguration.useExtendedCrossDomainLinker || false
       );
+
+    if (configDomainUserId !== undefined && !isValidDomainUserId(configDomainUserId)) {
+      LOG.warn('domainUserId must be a UUID, ignoring it');
+      configDomainUserId = undefined;
+    }
 
     if (discoverRootDomain && !configCookieDomain) {
       configCookieDomain = findRootDomain(configCookieSameSite, configCookieSecure);
@@ -762,6 +770,7 @@ export function Tracker(
       if (!configuration?.preserveUser) {
         domainUserId = configAnonymousTracking ? '' : uuid();
         businessUserId = null;
+        configDomainUserId = undefined;
       }
     }
 
@@ -798,7 +807,11 @@ export function Tracker(
       const sesCookieSet = configStateStorageStrategy != 'none' && !!getSnowplowCookieValue('ses');
       const idCookie = loadDomainUserIdCookie();
 
-      domainUserId = initializeDomainUserId(idCookie, configAnonymousTracking);
+      domainUserId = initializeDomainUserId(idCookie, configAnonymousTracking, configDomainUserId);
+      // Kept while anonymous tracking is enabled, so it can be used once it is disabled
+      if (!configAnonymousTracking) {
+        configDomainUserId = undefined;
+      }
 
       if (!sesCookieSet) {
         memorizedSessionId = startNewIdCookieSession(idCookie);

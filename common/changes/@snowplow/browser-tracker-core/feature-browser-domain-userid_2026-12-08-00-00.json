@@ -1,0 +1,10 @@
+{
+  "changes": [
+    {
+      "packageName": "@snowplow/browser-tracker-core",
+      "comment": "Add domainUserId tracker option to adopt a domain user ID supplied by the page (e.g. minted server-side) when none is stored yet",
+      "type": "minor"
+    }
+  ],
+  "packageName": "@snowplow/browser-tracker-core"
+}

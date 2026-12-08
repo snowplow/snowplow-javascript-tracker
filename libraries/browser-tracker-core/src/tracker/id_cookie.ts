@@ -135,19 +135,30 @@ export function parseIdCookie(
   return parsed;
 }
 
+const UUID_REGEX = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+export function isValidDomainUserId(value: unknown): value is string {
+  return typeof value === 'string' && UUID_REGEX.test(value);
+}
+
 /**
  * Initializes the domain user ID if not already present in the cookie. Sets an empty string if anonymous tracking.
  *
  * @param idCookie Parsed cookie
  * @param configAnonymousTracking Whether anonymous tracking is enabled
+ * @param configDomainUserId Domain user ID to use instead of generating a new one
  * @returns Domain user ID
  */
-export function initializeDomainUserId(idCookie: ParsedIdCookie, configAnonymousTracking: boolean) {
+export function initializeDomainUserId(
+  idCookie: ParsedIdCookie,
+  configAnonymousTracking: boolean,
+  configDomainUserId?: string
+) {
   let domainUserId;
   if (idCookie[domainUserIdIndex]) {
     domainUserId = idCookie[domainUserIdIndex];
   } else if (!configAnonymousTracking) {
-    domainUserId = uuid();
+    domainUserId = configDomainUserId || uuid();
     idCookie[domainUserIdIndex] = domainUserId;
   } else {
     domainUserId = '';
