@@ -2,6 +2,12 @@
   "name": "@snowplow/browser-plugin-event-specifications",
   "entries": [
     {
+      "version": "4.11.0",
+      "tag": "@snowplow/browser-plugin-event-specifications_v4.11.0",
+      "date": "Wed, 16 Dec 2026 12:24:24 GMT",
+      "comments": {}
+    },
+    {
       "version": "4.10.3",
       "tag": "@snowplow/browser-plugin-event-specifications_v4.10.3",
       "date": "Sat, 07 Nov 2026 08:41:31 GMT",
