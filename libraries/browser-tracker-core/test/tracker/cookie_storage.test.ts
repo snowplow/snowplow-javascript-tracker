@@ -71,19 +71,22 @@ test('writes the latest cookie value', (done) => {
 });
 
 describe('cookieStore option', () => {
-  let cookieJar: string;
-
   beforeEach(() => {
-    cookieJar = '';
-    jest.spyOn(document, 'cookie', 'set').mockImplementation((cookieValue) => {
-      cookieJar += cookieValue + ';';
+    jest.restoreAllMocks();
+    document.cookie.split('; ').forEach((pair) => {
+      document.cookie = `${pair.split('=')[0]}=; expires=Thu, 01 Jan 1970 00:00:00 GMT; path=/`;
     });
-    jest.spyOn(document, 'cookie', 'get').mockImplementation(() => cookieJar);
   });
 
   afterEach(() => {
     jest.restoreAllMocks();
   });
+
+  const cookieValue = (prefix: string) =>
+    document.cookie
+      .split('; ')
+      .find((pair) => pair.startsWith(prefix))
+      ?.split('=')[1];
 
   const renaming = (store: CookieStore): CookieStore => ({
     get: (name) => store.get(`renamed${name}`),
@@ -94,9 +97,9 @@ describe('cookieStore option', () => {
   test('the tracker writes its cookies through the wrapper', () => {
     createTracker({ cookieStore: renaming });
 
-    expect(cookieJar).toContain('renamed_sp_id.');
-    expect(cookieJar).toContain('renamed_sp_ses.');
-    expect(cookieJar).not.toMatch(/(^|;\s*)_sp_id\./);
+    expect(document.cookie).toContain('renamed_sp_id.');
+    expect(document.cookie).toContain('renamed_sp_ses.');
+    expect(document.cookie).not.toMatch(/(^|;\s*)_sp_id\./);
   });
 
   test('the tracker deletes its cookies through the wrapper', () => {
@@ -122,10 +125,36 @@ describe('cookieStore option', () => {
     jest.useFakeTimers();
     const tracker = createTracker({ cookieStore: renaming }, undefined, false);
 
-    expect(cookieJar).toContain('renamed_sp_ses.');
+    expect(document.cookie).toContain('renamed_sp_ses.');
     tracker?.newSession();
-    expect(cookieJar).toContain(tracker?.getDomainUserInfo().slice(1).join('.'));
+    expect(document.cookie).toContain(tracker?.getDomainUserInfo().slice(1).join('.'));
     jest.useRealTimers();
+  });
+
+  test('a renamed cookie keeps its IDs and stays mirrored to the old name', () => {
+    const toOld = (name: string) => name.replace('_new_', '_old_');
+    const migrating = (store: CookieStore): CookieStore => ({
+      get: (name) => store.get(name) ?? store.get(toOld(name)),
+      set: (name, value, attributes) => {
+        store.set(toOld(name), value, attributes);
+        return store.set(name, value, attributes);
+      },
+      delete: (name, attributes) => {
+        store.delete(name, attributes);
+        store.delete(toOld(name), attributes);
+      },
+    });
+    const oldTracker = createTracker({ cookieName: '_old_', synchronousCookieWrite: true });
+
+    const newTracker = createTracker({ cookieName: '_new_', synchronousCookieWrite: true, cookieStore: migrating });
+
+    expect(newTracker?.getDomainUserId()).toBe(oldTracker?.getDomainUserId());
+    expect(newTracker?.getDomainUserInfo()[6]).toBe(oldTracker?.getDomainUserInfo()[6]);
+    newTracker?.newSession();
+    expect(cookieValue('_new_id.')).toBeTruthy();
+    expect(cookieValue('_new_id.')).toBe(cookieValue('_old_id.'));
+    newTracker?.clearUserData();
+    expect(document.cookie).not.toMatch(/_(new|old)_/);
   });
 
   test('falls back to the built-in store when the wrapper throws', () => {
@@ -144,8 +173,8 @@ describe('cookieStore option', () => {
       }),
     });
 
-    expect(cookieJar).toMatch(/(^|;\s*)_sp_id\./);
-    expect(cookieJar).toMatch(/(^|;\s*)_sp_ses\./);
+    expect(document.cookie).toMatch(/(^|;\s*)_sp_id\./);
+    expect(document.cookie).toMatch(/(^|;\s*)_sp_ses\./);
     expect(warn).toHaveBeenCalledTimes(1);
   });
 });
