@@ -5,9 +5,15 @@ on:
     branches:
       - '**' # Prevents builds on tag
 
+permissions:
+  contents: read
+
 jobs:
   build:
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      actions: read
 
     env:
       SAUCE_USERNAME: ${{ secrets.SAUCE_USERNAME }}

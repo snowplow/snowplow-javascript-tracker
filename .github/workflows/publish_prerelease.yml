@@ -7,9 +7,14 @@ on:
         description: 'The prerelease tag'
         required: true
 
+permissions:
+  contents: read
+
 jobs:
   deploy:
     runs-on: ubuntu-latest
+    permissions:
+      contents: write
 
     env:
       NPM_AUTH_TOKEN: ${{secrets.NPM_TOKEN}}
