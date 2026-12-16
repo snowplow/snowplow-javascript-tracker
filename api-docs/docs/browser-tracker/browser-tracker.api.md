@@ -173,8 +173,29 @@ export type ContextGenerator = (args?: ContextEvent) => SelfDescribingJson | Sel
 // @public
 export type ContextPrimitive = SelfDescribingJson | ContextGenerator;
 
+// @public
+export interface CookieAttributes {
+    // (undocumented)
+    domain?: string;
+    // (undocumented)
+    path?: string;
+    // (undocumented)
+    sameSite?: CookieSameSite;
+    // (undocumented)
+    secure?: boolean;
+    ttl?: number;
+}
+
 // @public (undocumented)
 export type CookieSameSite = "None" | "Lax" | "Strict";
+
+// @public
+export interface CookieStore {
+    // (undocumented)
+    delete(name: string, attributes: Omit<CookieAttributes, "ttl">): void;
+    get(name: string): string | undefined;
+    set(name: string, value: string, attributes: CookieAttributes): boolean;
+}
 
 // @public
 export interface CorePlugin {
@@ -556,6 +577,7 @@ export type TrackerConfiguration = {
     preservePageViewIdForUrl?: PreservePageViewIdForUrl;
     preserveOriginalReferrer?: boolean;
     synchronousCookieWrite?: boolean;
+    cookieStore?: (store: CookieStore) => CookieStore;
     disableSessionContextWithinWebView?: boolean;
 } & EmitterConfigurationBase & LocalStorageEventStoreConfigurationBase;
 
