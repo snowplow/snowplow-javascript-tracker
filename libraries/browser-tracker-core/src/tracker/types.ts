@@ -45,7 +45,10 @@ export interface CookieAttributes {
 export interface CookieStore {
   /** Returns undefined if the cookie is not set. */
   get(name: string): string | undefined;
-  /** Returns false if the cookie can't be stored. */
+  /**
+   * Returns false if the cookie can't be stored.
+   * Wrappers must return the result of the built-in store: `onSessionUpdateCallback` is only called after a successful write.
+   */
   set(name: string, value: string, attributes: CookieAttributes): boolean;
   delete(name: string, attributes: Omit<CookieAttributes, 'ttl'>): void;
 }
