@@ -63,6 +63,8 @@
 |  [ClientSession](./browser-tracker.clientsession.md) | Schema for client client session context entity |
 |  [CommonEventProperties](./browser-tracker.commoneventproperties.md) | Additional data points to set when tracking an event |
 |  [ContextEvent](./browser-tracker.contextevent.md) | Argument for [ContextGenerator](./browser-tracker.contextgenerator.md) and [ContextFilter](./browser-tracker.contextfilter.md) callback |
+|  [CookieAttributes](./browser-tracker.cookieattributes.md) | Attributes the tracker sets on its cookies. |
+|  [CookieStore](./browser-tracker.cookiestore.md) | Key-value access to the tracker's cookies. Values are opaque strings. |
 |  [CorePlugin](./browser-tracker.coreplugin.md) | Interface which defines Core Plugins |
 |  [CorePluginConfiguration](./browser-tracker.corepluginconfiguration.md) | The configuration of the plugin to add |
 |  [DeviceTimestamp](./browser-tracker.devicetimestamp.md) | A representation of a Device Timestamp (dtm) |
