@@ -1,0 +1,168 @@
+import { LOG, Payload } from '@snowplow/tracker-core';
+import { TrackerConfiguration, cookie } from '../../src';
+import { createTestIdCookie, createTracker } from '../helpers';
+
+const DOMAIN_USER_ID = '5f3c1b8e-6d2a-4c7e-9b41-2a8d0e7f6c13';
+const EXISTING_ID = '0b9e4a2c-1f7d-4e3b-8a6c-5d2e9f1a7b40';
+const UUID_REGEX = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+function clearCookies() {
+  document.cookie.split(';').forEach((c) => {
+    const name = c.split('=')[0].trim();
+    if (name) {
+      document.cookie = `${name}=; Expires=Thu, 01 Jan 1970 00:00:00 GMT; Path=/`;
+      document.cookie = `${name}=; Expires=Thu, 01 Jan 1970 00:00:00 GMT; Path=/; Domain=snowplow-js-tracker.local`;
+    }
+  });
+}
+
+function storedDomainUserId(cookieValue?: string | null) {
+  return cookieValue ? cookieValue.split('.')[0] : undefined;
+}
+
+function trackerWithPayloads(configuration: TrackerConfiguration = {}) {
+  const payloads: Payload[] = [];
+  const tracker = createTracker({
+    ...configuration,
+    plugins: [{ afterTrack: (payload) => payloads.push(payload) }],
+  })!;
+  return { tracker, payloads };
+}
+
+describe('domainUserId tracker configuration', () => {
+  let warnSpy: jest.SpyInstance;
+
+  beforeEach(() => {
+    clearCookies();
+    localStorage.clear();
+    warnSpy = jest.spyOn(LOG, 'warn').mockImplementation(() => {});
+  });
+
+  afterEach(() => {
+    warnSpy.mockRestore();
+  });
+
+  it('uses domainUserId and writes it to the id cookie when it has none', () => {
+    const { tracker, payloads } = trackerWithPayloads({ domainUserId: DOMAIN_USER_ID });
+
+    expect(tracker.getDomainUserId()).toBe(DOMAIN_USER_ID);
+    expect(storedDomainUserId(cookie(tracker.getCookieName('id')))).toBe(DOMAIN_USER_ID);
+
+    tracker.trackPageView();
+    expect(payloads[0].duid).toBe(DOMAIN_USER_ID);
+    expect(warnSpy).not.toHaveBeenCalled();
+  });
+
+  it('keeps the existing ID and ignores domainUserId when the id cookie has one', () => {
+    document.cookie = createTestIdCookie({ domainUserId: EXISTING_ID, sessionId: 'ses', visitCount: 3 });
+
+    const { tracker, payloads } = trackerWithPayloads({ domainUserId: DOMAIN_USER_ID });
+
+    expect(tracker.getDomainUserId()).toBe(EXISTING_ID);
+    expect(storedDomainUserId(cookie(tracker.getCookieName('id')))).toBe(EXISTING_ID);
+
+    tracker.trackPageView();
+    expect(payloads[0].duid).toBe(EXISTING_ID);
+  });
+
+  it('uses domainUserId when the id cookie has an empty domain user ID', () => {
+    // E.g. written by an earlier visit with anonymous session tracking
+    document.cookie = createTestIdCookie({ domainUserId: '', sessionId: 'ses' });
+
+    const { tracker } = trackerWithPayloads({ domainUserId: DOMAIN_USER_ID });
+
+    expect(tracker.getDomainUserId()).toBe(DOMAIN_USER_ID);
+  });
+
+  it('generates a random ID and logs a warning when domainUserId is not a UUID', () => {
+    const { tracker, payloads } = trackerWithPayloads({ domainUserId: 'not-a-uuid' });
+
+    const duid = tracker.getDomainUserId();
+    expect(duid).not.toBe('not-a-uuid');
+    expect(duid).toMatch(UUID_REGEX);
+    expect(warnSpy).toHaveBeenCalledTimes(1);
+
+    tracker.trackPageView();
+    expect(payloads[0].duid).toBe(duid);
+  });
+
+  it('stores domainUserId in local storage with the localStorage strategy', () => {
+    const { tracker } = trackerWithPayloads({ domainUserId: DOMAIN_USER_ID, stateStorageStrategy: 'localStorage' });
+
+    expect(tracker.getDomainUserId()).toBe(DOMAIN_USER_ID);
+    expect(storedDomainUserId(localStorage.getItem(tracker.getCookieName('id')))).toBe(DOMAIN_USER_ID);
+    expect(cookie(tracker.getCookieName('id'))).toBe('');
+  });
+
+  it('does not store domainUserId with stateStorageStrategy none, like a generated ID', () => {
+    const { tracker, payloads } = trackerWithPayloads({ domainUserId: DOMAIN_USER_ID, stateStorageStrategy: 'none' });
+    const { tracker: control, payloads: controlPayloads } = trackerWithPayloads({ stateStorageStrategy: 'none' });
+
+    tracker.trackPageView();
+    control.trackPageView();
+
+    expect(cookie(tracker.getCookieName('id'))).toBe('');
+    expect(localStorage.getItem(tracker.getCookieName('id'))).toBeNull();
+    // With no state storage the tracker sends no duid at all, configured or generated
+    expect(payloads[0].duid).toBeUndefined();
+    expect(controlPayloads[0].duid).toBeUndefined();
+  });
+
+  it('does not use or store domainUserId while anonymous tracking is enabled, and uses it once disabled', () => {
+    const { tracker, payloads } = trackerWithPayloads({ domainUserId: DOMAIN_USER_ID, anonymousTracking: true });
+
+    tracker.trackPageView();
+    expect(payloads[0].duid).toBeFalsy();
+    expect(cookie(tracker.getCookieName('id'))).toBe('');
+
+    tracker.disableAnonymousTracking();
+
+    expect(tracker.getDomainUserId()).toBe(DOMAIN_USER_ID);
+    expect(storedDomainUserId(cookie(tracker.getCookieName('id')))).toBe(DOMAIN_USER_ID);
+    tracker.trackPageView();
+    expect(payloads[1].duid).toBe(DOMAIN_USER_ID);
+  });
+
+  it('does not store domainUserId with anonymous session tracking, and uses it once disabled', () => {
+    const { tracker, payloads } = trackerWithPayloads({
+      domainUserId: DOMAIN_USER_ID,
+      anonymousTracking: { withSessionTracking: true },
+    });
+
+    tracker.trackPageView();
+    expect(payloads[0].duid).toBeFalsy();
+    const anonymousCookie = cookie(tracker.getCookieName('id'));
+    expect(anonymousCookie).toBeTruthy();
+    expect(anonymousCookie).not.toContain(DOMAIN_USER_ID);
+
+    tracker.disableAnonymousTracking();
+
+    expect(tracker.getDomainUserId()).toBe(DOMAIN_USER_ID);
+    tracker.trackPageView();
+    expect(payloads[1].duid).toBe(DOMAIN_USER_ID);
+    // Session continues across the switch
+    expect(payloads[1].sid).toBe(payloads[0].sid);
+  });
+
+  it('does not bring domainUserId back after clearUserData', () => {
+    const { tracker, payloads } = trackerWithPayloads({ domainUserId: DOMAIN_USER_ID, anonymousTracking: true });
+
+    tracker.clearUserData();
+    tracker.disableAnonymousTracking();
+    tracker.trackPageView();
+
+    expect(tracker.getDomainUserId()).not.toBe(DOMAIN_USER_ID);
+    expect(payloads[0].duid).not.toBe(DOMAIN_USER_ID);
+    expect(payloads[0].duid).toMatch(UUID_REGEX);
+  });
+
+  it('generates a new random ID when user data is cleared after using domainUserId', () => {
+    const { tracker, payloads } = trackerWithPayloads({ domainUserId: DOMAIN_USER_ID });
+
+    tracker.clearUserData();
+    tracker.trackPageView();
+
+    expect(payloads[0].duid).not.toBe(DOMAIN_USER_ID);
+    expect(payloads[0].duid).toMatch(UUID_REGEX);
+  });
+});
