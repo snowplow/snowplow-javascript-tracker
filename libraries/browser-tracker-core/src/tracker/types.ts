@@ -250,7 +250,9 @@ export type TrackerConfiguration = {
   /**
    * Wraps the built-in store the tracker uses to read, write and delete its cookies, e.g. to rename or mirror them.
    * Covers the `_sp_id`, `_sp_ses`, opt-out and business user ID cookies; this list may grow.
-   * Not used with the `localStorage` state storage strategy. Batched writes stay internal and are still flushed.
+   * With the `localStorage` state storage strategy, user and session state bypasses the wrapper, but opt-out and business
+   * user ID cookie reads and the cookie deletes in `clearUserData` still go through it.
+   * Batched writes stay internal and are still flushed.
    * If the wrapper throws, the tracker falls back to the built-in store and logs a warning once.
    * @experimental
    */
