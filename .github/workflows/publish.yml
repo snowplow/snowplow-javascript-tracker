@@ -1,63 +1,153 @@
 name: Deploy Tracker
+# docs.yml matches on this name and on the "Publish stable" prefix.
+run-name: ${{ inputs.dry_run && 'Dry run' || 'Publish' }} ${{ inputs.release_type }} ${{ inputs.version || inputs.source_branch }}
 
+# npm ties each package's trusted publisher to this file name and to the
+# `release` environment. Renaming either breaks publishing for every package.
+#
+# Always run this from `master`, the only branch the environment accepts.
+# Prereleases and branch builds name the branch to build in `source_branch`.
 on:
   workflow_dispatch:
     inputs:
-      version:
-        description: 'The release tag'
+      release_type:
+        description: 'stable (latest), prerelease (next) or branch (dist-tag from the branch name)'
+        type: choice
+        options: [stable, prerelease, branch]
+        default: stable
         required: true
+      version:
+        description: 'Expected version, for stable and prerelease'
+        type: string
+      source_branch:
+        description: 'Branch to build, for prerelease and branch'
+        type: string
+      dry_run:
+        description: 'Build, test and pack only'
+        type: boolean
+        default: false
 
-permissions:
-  contents: read
+permissions: {}
+
+concurrency: ${{ github.workflow }}-${{ inputs.release_type }}
 
 jobs:
-  deploy:
+  plan:
+    name: Check inputs
+    runs-on: ubuntu-latest
+    permissions: {}
+    outputs:
+      dist_tag: ${{ steps.plan.outputs.dist_tag }}
+      source_sha: ${{ steps.plan.outputs.source_sha }}
+    steps:
+      - name: Check inputs
+        id: plan
+        env:
+          RELEASE_TYPE: ${{ inputs.release_type }}
+          VERSION: ${{ inputs.version }}
+          SOURCE_BRANCH: ${{ inputs.source_branch }}
+        run: |
+          set -euo pipefail
+          fail() { echo "::error::$1"; exit 1; }
+
+          [[ "$GITHUB_REF" == refs/heads/master ]] || fail "Run this workflow from master"
+
+          case "$RELEASE_TYPE" in
+            stable)
+              [[ "$VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || fail "A stable release needs a version like 4.12.0"
+              [[ -z "$SOURCE_BRANCH" ]] || fail "Stable releases are always built from master"
+              dist_tag=latest
+              ;;
+            prerelease)
+              [[ "$VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+-[0-9A-Za-z.-]+$ ]] || fail "A prerelease needs a version like 5.0.0-beta.1"
+              dist_tag=next
+              ;;
+            branch)
+              dist_tag="${SOURCE_BRANCH##*/}"
+              [[ "$dist_tag" =~ ^[A-Za-z][A-Za-z0-9._-]*$ && ! "$dist_tag" =~ ^[vVxX][0-9.]*$ ]] \
+                || fail "'$dist_tag' can't be used as a dist-tag. Use a branch named prefix/branch-description"
+              [[ "$dist_tag" != latest && "$dist_tag" != next ]] || fail "A branch build can't publish to '$dist_tag'"
+              ;;
+          esac
+
+          if [[ "$RELEASE_TYPE" == stable ]]; then
+            source_sha="$GITHUB_SHA"
+          else
+            [[ -n "$SOURCE_BRANCH" ]] || fail "source_branch is required"
+            source_sha="$(git ls-remote "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY" "refs/heads/$SOURCE_BRANCH" | cut -f1)"
+            [[ -n "$source_sha" ]] || fail "Branch '$SOURCE_BRANCH' not found"
+          fi
+
+          {
+            echo "dist_tag=$dist_tag"
+            echo "source_sha=$source_sha"
+          } >> "$GITHUB_OUTPUT"
+          echo "Building \`$source_sha\` for dist-tag \`$dist_tag\`" >> "$GITHUB_STEP_SUMMARY"
+
+  pack:
+    name: Build, test and pack
+    needs: plan
     runs-on: ubuntu-latest
     permissions:
-      contents: write
-
+      contents: read
     env:
-      NPM_AUTH_TOKEN: ${{secrets.NPM_TOKEN}}
       BROWSERSLIST_IGNORE_OLD_DATA: true
-
+      RELEASE_TYPE: ${{ inputs.release_type }}
+      VERSION: ${{ inputs.version }}
+      SOURCE_SHA: ${{ needs.plan.outputs.source_sha }}
     steps:
       - name: Checkout
-        uses: actions/checkout@a37ce9120846195fa4ece8f58b268e6043cb2f26 # v3.7.0
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ needs.plan.outputs.source_sha }}
+          persist-credentials: false
 
-      - name: Use Node.js 18
-        uses: actions/setup-node@3235b876344d2a9aa001b8d1453c930bba69e610 # v3.9.1
+      # No dependency cache in this workflow: other runs can write to it.
+      - name: Use Node.js 22
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: 22
+          package-manager-cache: false
 
-      - name: pnpm cache
-        uses: actions/cache@6f8efc29b200d32929f49075959781ed54ec270c # v3.5.0
-        with:
-          path: ./common/temp/pnpm-store
-          key: ${{ runner.os }}-pnpm-${{ hashFiles('common/config/rush/pnpm-lock.yaml') }}
-          restore-keys: ${{ runner.os }}-pnpm-
+      - name: Fail if the version is already tagged
+        if: inputs.release_type != 'branch'
+        run: |
+          if [[ -n "$(git ls-remote --tags origin "refs/tags/$VERSION")" ]]; then
+            echo "::error::$VERSION is already tagged. To finish a failed release, re-run its failed jobs instead."
+            exit 1
+          fi
+
+      - name: Setup git
+        run: |
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
 
       - name: Rush Install
         run: node common/scripts/install-run-rush.js install
 
-      - name: Setup git
-        uses: oleksiyrudenko/gha-git-credentials@ac5b66bcf3873df4259c681d957d8c145980171f # v2.1.1
-        with:
-          token: '${{ secrets.GITHUB_TOKEN }}'
-          name: github-actions[bot]
-          email: 41898282+github-actions[bot]@users.noreply.github.com
-
       - name: Rush Version
-        run: node common/scripts/install-run-rush.js version --bump --target-branch master --ignore-git-hooks
-
-      - name: Get version
-        id: version
-        run: echo "TRACKER_VERSION=$(node -p "require('./trackers/javascript-tracker/package.json').version")" >> $GITHUB_OUTPUT
+        run: |
+          args=(version --bump --ignore-git-hooks)
+          if [[ "$RELEASE_TYPE" == branch ]]; then
+            args+=(--override-prerelease-id dev --override-bump prerelease)
+          fi
+          node common/scripts/install-run-rush.js "${args[@]}"
 
       - name: Fail if version mismatch
-        if: ${{ github.event.inputs.version != steps.version.outputs.TRACKER_VERSION }}
+        if: inputs.release_type != 'branch'
         run: |
-          echo "Input version (${{ github.event.inputs.version }}) doesn't match version in project (${{ steps.version.outputs.TRACKER_VERSION }})"
-          exit 1
+          actual="$(node -p "require('./trackers/javascript-tracker/package.json').version")"
+          if [[ "$actual" != "$VERSION" ]]; then
+            echo "::error::Input version ($VERSION) doesn't match version in project ($actual)"
+            exit 1
+          fi
+
+      # Committed here but only pushed by the last job, once npm has the packages.
+      - name: Commit version bump
+        if: inputs.release_type == 'stable'
+        run: |
+          git add -A
+          git commit --no-verify -m "Bump versions [skip ci]"
 
       - name: Rush Build
         run: node common/scripts/install-run-rush.js rebuild --verbose
@@ -65,37 +155,144 @@ jobs:
       - name: Rush Test
         run: node common/scripts/install-run-rush.js test --verbose
 
-      - name: Install API Extractor & Documenter
-        run: npm install -g @microsoft/api-extractor@7.18.4 @microsoft/api-documenter@7.13.34
-
-      - name: Create API documentation for @snowplow/browser-tracker
-        working-directory: ./trackers/browser-tracker
+      - name: Create API documentation
+        if: inputs.release_type != 'branch'
         run: |
-          api-extractor run
-          api-documenter markdown --input-folder temp --output-folder ../../api-docs/docs/browser-tracker/markdown
+          npm install -g @microsoft/api-extractor@7.18.4 @microsoft/api-documenter@7.13.34
+          for tracker in browser-tracker node-tracker react-native-tracker; do
+            (
+              cd "trackers/$tracker"
+              api-extractor run
+              api-documenter markdown --input-folder temp --output-folder "../../api-docs/docs/$tracker/markdown"
+            )
+          done
 
-      - name: Create API documentation for @snowplow/node-tracker
-        working-directory: ./trackers/node-tracker
+      - name: Commit API documentation
+        if: inputs.release_type == 'stable'
         run: |
-          api-extractor run
-          api-documenter markdown --input-folder temp --output-folder ../../api-docs/docs/node-tracker/markdown
-
-      - name: Create API documentation for @snowplow/react-native-tracker
-        working-directory: ./trackers/react-native-tracker
-        run: |
-          api-extractor run
-          api-documenter markdown --input-folder temp --output-folder ../../api-docs/docs/react-native-tracker/markdown
-
-      - name: Apply API documentation updates
-        run: |
-          git add api-docs/docs/browser-tracker
-          git add api-docs/docs/node-tracker
-          git add api-docs/docs/react-native-tracker
+          mkdir -p release-commits
+          git add api-docs/docs/browser-tracker api-docs/docs/node-tracker api-docs/docs/react-native-tracker
           git commit --no-verify --allow-empty -m "Applying documentation updates."
-          git push
+          git bundle create release-commits/release.bundle "$SOURCE_SHA..HEAD"
 
-      - name: Rush Publish
-        run: node common/scripts/install-run-rush.js publish --apply --include-all --publish --target-branch master --set-access-level public --ignore-git-hooks
+      - name: Pack
+        run: node common/scripts/install-run-rush.js publish --publish --pack --include-all
+
+      - name: Zip plugins
+        run: zip -r plugins.umd.zip ./plugins/*/dist/*.umd*.js*
+
+      - name: Upload packages
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: npm-packages
+          path: common/temp/artifacts/packages/*.tgz
+          if-no-files-found: error
+
+      - name: Upload release assets
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: release-assets
+          path: |
+            trackers/javascript-tracker/dist/sp.js
+            trackers/javascript-tracker/dist/sp.js.map
+            trackers/javascript-tracker/dist/sp.lite.js
+            trackers/javascript-tracker/dist/sp.lite.js.map
+            plugins.umd.zip
+          if-no-files-found: error
+
+      - name: Upload release commits
+        if: inputs.release_type == 'stable'
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: release-commits
+          path: release-commits/release.bundle
+          if-no-files-found: error
+
+  check:
+    name: Check packages
+    needs: [plan, pack]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - &checkout-master
+        name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      # Trusted publishing needs npm 11.5.1 or later, which Node 22 doesn't bundle.
+      - &setup-node-24
+        name: Use Node.js 24
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+          package-manager-cache: false
+      - &download-packages
+        name: Download packages
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        with:
+          name: npm-packages
+          path: npm-packages
+      - name: Check packages
+        env: &publish-env
+          RELEASE_TYPE: ${{ inputs.release_type }}
+          VERSION: ${{ inputs.version }}
+          DIST_TAG: ${{ needs.plan.outputs.dist_tag }}
+        run: node .github/scripts/publish-packages.mjs npm-packages --dry-run
+
+  # Installs nothing and runs no code from the build, because it can publish.
+  publish:
+    name: Publish to npm
+    needs: [plan, check]
+    if: ${{ !inputs.dry_run }}
+    runs-on: ubuntu-latest
+    environment: release
+    permissions:
+      contents: read
+      id-token: write # for npm trusted publishing
+    steps:
+      - *checkout-master
+      - *setup-node-24
+      - *download-packages
+      - name: Publish packages
+        env: *publish-env
+        run: node .github/scripts/publish-packages.mjs npm-packages
+
+  release:
+    name: Tag and create GitHub release
+    needs: [plan, publish]
+    if: inputs.release_type != 'branch'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write # to push to master, push tags and create the GitHub release
+    env:
+      VERSION: ${{ inputs.version }}
+      SOURCE_SHA: ${{ needs.plan.outputs.source_sha }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ needs.plan.outputs.source_sha }}
+          fetch-depth: 0
+          persist-credentials: true # to push
+
+      - name: Setup git
+        run: |
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+
+      - name: Download release commits
+        if: inputs.release_type == 'stable'
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        with:
+          name: release-commits
+          path: ${{ runner.temp }}/release-commits
+
+      - name: Download release assets
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        with:
+          name: release-assets
+          path: ${{ runner.temp }}/release-assets
 
       - name: Generate Release Information
         id: tag_version
@@ -105,27 +302,25 @@ jobs:
           github_token: ${{ secrets.GITHUB_TOKEN }}
           tag_prefix: ''
           default_bump: false
-          custom_tag: ${{ github.event.inputs.version }}
+          custom_tag: ${{ inputs.version }}
+          commit_sha: ${{ needs.plan.outputs.source_sha }}
 
-      - name: Tag release
-        run: |
-          git tag -a ${{ steps.tag_version.outputs.new_tag }} -m "Version ${{ steps.tag_version.outputs.new_tag }}"
-          git push --tags
-
-      - name: Zip plugins
-        run: zip -r plugins.umd.zip ./plugins/*/dist/*.umd*.js*
+      - name: Push version bump and tags
+        env:
+          RELEASE_TYPE: ${{ inputs.release_type }}
+          BUNDLE: ${{ runner.temp }}/release-commits/release.bundle
+        run: .github/scripts/push-release.sh
 
       - name: Publish Release
         uses: softprops/action-gh-release@de2c0eb89ae2a093876385947365aca7b0e5f844 # v0.1.15
         with:
-          name: Version ${{ steps.tag_version.outputs.new_tag }}
-          tag_name: ${{ steps.tag_version.outputs.new_tag }}
+          name: Version ${{ inputs.version }}
+          tag_name: ${{ inputs.version }}
           body: ${{ steps.tag_version.outputs.changelog }}
+          prerelease: ${{ inputs.release_type == 'prerelease' }}
+          fail_on_unmatched_files: true
           files: |
-            ./trackers/javascript-tracker/dist/sp.js
-            ./trackers/javascript-tracker/dist/sp.js.map
-            ./trackers/javascript-tracker/dist/sp.lite.js
-            ./trackers/javascript-tracker/dist/sp.lite.js.map
-            ./plugins.umd.zip
+            ${{ runner.temp }}/release-assets/trackers/javascript-tracker/dist/*
+            ${{ runner.temp }}/release-assets/plugins.umd.zip
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
