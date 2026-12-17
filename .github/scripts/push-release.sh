@@ -40,6 +40,7 @@ if [[ "$RELEASE_TYPE" == stable ]]; then
     tag "${name}_v$VERSION" "$name v$VERSION"
   done < <(sed -nE 's/^[[:space:]]*"packageName":[[:space:]]*"([^"]+)".*/\1/p' rush.json)
 else
+  git fetch --quiet origin "$SOURCE_SHA"
   commit="$SOURCE_SHA"
 fi
 

@@ -269,10 +269,10 @@ jobs:
       VERSION: ${{ inputs.version }}
       SOURCE_SHA: ${{ needs.plan.outputs.source_sha }}
     steps:
+      # master, not the built branch, which may not have these scripts.
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          ref: ${{ needs.plan.outputs.source_sha }}
           fetch-depth: 0
           persist-credentials: true # to push
 
