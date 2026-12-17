@@ -7,6 +7,7 @@ import {
   CommonMediaEventProperties,
   MediaEventType,
   MediaAdBreakType,
+  MediaType,
   MediaTrackArguments,
   MediaTrackAdBreakArguments,
   MediaTrackAdArguments,
@@ -23,7 +24,7 @@ import {
   EventWithContext,
 } from './types';
 
-export { MediaAdBreakType as MediaPlayerAdBreakType, MediaEventType };
+export { MediaAdBreakType as MediaPlayerAdBreakType, MediaEventType, MediaType };
 
 const _trackers: Record<string, BrowserTracker> = {};
 const _context: Record<string, SelfDescribingJson[]> = {};

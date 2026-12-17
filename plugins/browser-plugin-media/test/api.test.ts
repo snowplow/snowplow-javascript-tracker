@@ -3,6 +3,7 @@ import { PayloadBuilder, SelfDescribingJson } from '@snowplow/tracker-core';
 import {
   endMediaTracking,
   SnowplowMediaPlugin,
+  MediaType,
   startMediaTracking,
   trackMediaAdBreakEnd,
   trackMediaAdBreakStart,
@@ -778,6 +779,14 @@ describe('Media Tracking API', () => {
         },
         { event: { schema: getMediaEventSchema(MediaEventType.End) } },
       ]);
+    });
+  });
+
+  describe('exports', () => {
+    it('exports MediaType from the package entry point', () => {
+      const audio: MediaType = MediaType.Audio;
+      expect(audio).toBe('audio');
+      expect(MediaType.Video).toBe('video');
     });
   });
 });
