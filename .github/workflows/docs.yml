@@ -11,6 +11,7 @@ permissions:
 jobs:
   deploy:
     name: Deploy to GitHub Pages
+    if: github.event.workflow_run.conclusion == 'success' && startsWith(github.event.workflow_run.display_title, 'Publish stable')
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@a37ce9120846195fa4ece8f58b268e6043cb2f26 # v3.7.0

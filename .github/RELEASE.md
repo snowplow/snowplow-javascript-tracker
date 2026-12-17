@@ -5,11 +5,10 @@ automates the "Prepare for X.Y.Z release" commit and the release PR that
 maintainers used to write by hand.
 
 Note: the JS tracker is a Rush monorepo. Per-package version bumps and per-
-package `CHANGELOG.md` entries are produced by `rush version --bump` and
-`rush publish --apply` during `publish.yml`, **not** by the prepare-release
-workflow. The prepare-release step only sets the `nextBump` field in
-`common/config/rush/version-policies.json` so Rush bumps to the right target
-on publish.
+package `CHANGELOG.md` entries are produced by `rush version --bump` during
+`publish.yml`, **not** by the prepare-release workflow. The prepare-release step
+only sets the `nextBump` field in `common/config/rush/version-policies.json` so
+Rush bumps to the right target on publish.
 
 ## How a release works now
 
@@ -29,20 +28,49 @@ on publish.
    parsed from the branch name, then updates the single line in
    `common/config/rush/version-policies.json`.
 4. Commits as `Prepare for X.Y.Z release` and pushes to the release branch.
-5. Asks Claude to draft the PR body from the commits on the branch (using the
-   previous release PR as a style example) — flat bullets for 1–2 changes,
-   `**New features** / **Enhancements** / **Bug fixes**` groups for 3+, with
-   `thanks to @user` attribution for external contributors only.
+5. Generates the PR body from the commits on the branch: flat bullets for 1–2
+   changes, `**New features** / **Enhancements** / **Bug fixes**` groups for 3+,
+   with `thanks to @user` attribution for external contributors only.
 6. Opens (or updates) a PR titled `Release/X.Y.Z` against `master`.
 
-Review the PR, edit the PR body in place if needed, then merge. After
-merging, run **Actions → Deploy Tracker** with the version string as the
-input. `publish.yml` runs `rush version --bump` (which performs the actual
-per-package version bumps and generates the per-package CHANGELOGs from the
-`rush change` files under `common/changes/`), cross-validates the resulting
-tracker version against your input, builds, tests, publishes to npm, tags
-`X.Y.Z`, and creates the GitHub release with `sp.js` / `sp.lite.js` and the
-plugins zip attached.
+Review the PR, edit the PR body in place if needed, then merge and publish.
+
+## Publishing
+
+Run **Actions → Deploy Tracker** from `master`:
+
+| `release_type` | Fill in | Builds | npm dist-tag |
+|---|---|---|---|
+| `stable` | `version` | `master` | `latest` |
+| `prerelease` | `version`, `source_branch` | that branch | `next` |
+| `branch` | `source_branch` | that branch, as `X.Y.Z-dev.N` | the branch name after the last `/` |
+
+Tick `dry_run` to build, test and pack without publishing.
+
+1. The workflow bumps the versions, checks the result against `version`, builds,
+   tests and packs the packages.
+2. It then waits for approval. Someone other than the person who started it
+   checks the run's summary and approves the `release` environment. Rejecting it
+   leaves npm, `master` and the tags untouched.
+3. It publishes the packed tarballs to npm through
+   [trusted publishing](https://docs.npmjs.com/trusted-publishers), so there is
+   no npm token.
+4. A stable release then pushes the version bump, changelogs and API docs to
+   `master`. Stable releases and prereleases are tagged and get a GitHub release
+   with `sp.js`, `sp.lite.js` and the plugins zip attached.
+
+### If a release fails
+
+Use **Re-run failed jobs**, not a new run. It reuses the same tarballs, skips
+packages that are already on npm, and won't tag anything twice. A new run builds
+new tarballs, and stops if npm already has that version with other contents.
+
+### Adding a package
+
+npm only accepts trusted publishers for packages that exist. An npm maintainer
+has to publish the first version by hand, then run
+`.github/scripts/add-trusted-publishers.sh @snowplow/<package>`. npm removes a
+trusted publisher that isn't used within 2 days, so do it right before a release.
 
 ## Re-running on the same branch
 
@@ -78,8 +106,8 @@ release branch.
 creates automatically, so they don't end up in the release notes:
 
 - `Prepare for ...`
-- `Bump versions [skip ci]` (from `rush version --bump`)
-- `Update changelogs [skip ci]` (from `rush publish --apply`)
+- `Bump versions [skip ci]` (versions and changelogs, from `rush version --bump`)
+- `Update changelogs [skip ci]` (releases up to 4.11.0)
 - `Applying documentation updates.` (api-docs commit during publish)
 
 If the publish pipeline ever changes its commit subjects, update the
@@ -87,6 +115,8 @@ If the publish pipeline ever changes its commit subjects, update the
 
 ## Requirements
 
-- `ANTHROPIC_API_KEY` secret must be set on the repository.
 - `GITHUB_TOKEN` (provided automatically) needs `contents: write` and
   `pull-requests: write`, which the workflow declares.
+- Publishing needs a `release` environment with required reviewers that only
+  accepts `master`, and a trusted publisher on every npm package for this
+  repository, `publish.yml` and that environment.
