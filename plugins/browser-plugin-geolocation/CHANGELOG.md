@@ -1,6 +1,11 @@
 # Change Log - @snowplow/browser-plugin-geolocation
 
-This log was last generated on Wed, 16 Dec 2026 12:24:24 GMT and should not be manually modified.
+This log was last generated on Thu, 17 Dec 2026 12:48:38 GMT and should not be manually modified.
+
+## 4.12.0
+Thu, 17 Dec 2026 12:48:38 GMT
+
+_Version update only_
 
 ## 4.11.0
 Wed, 16 Dec 2026 12:24:24 GMT

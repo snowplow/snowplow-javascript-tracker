@@ -2,6 +2,12 @@
   "name": "@snowplow/browser-plugin-focalmeter",
   "entries": [
     {
+      "version": "4.12.0",
+      "tag": "@snowplow/browser-plugin-focalmeter_v4.12.0",
+      "date": "Thu, 17 Dec 2026 12:48:38 GMT",
+      "comments": {}
+    },
+    {
       "version": "4.11.0",
       "tag": "@snowplow/browser-plugin-focalmeter_v4.11.0",
       "date": "Wed, 16 Dec 2026 12:24:24 GMT",
