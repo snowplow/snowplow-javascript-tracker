@@ -167,7 +167,8 @@ jobs:
           cat pr-body.md
           echo "========================="
 
-      - name: Open or update release PR
+      - name: Update the release PR, or link to open it
+        # Actions may not open PRs (HCSEC-2026-64, ITSM-4191), so a person opens it from the link.
         if: inputs.dry_run == false
         env:
           VERSION: ${{ steps.validate.outputs.version }}
@@ -178,9 +179,16 @@ jobs:
             gh pr edit "$existing" --title "Release/$VERSION" --body-file pr-body.md
             echo "Updated existing PR #$existing"
           else
-            gh pr create \
-              --base "$BASE_BRANCH" \
-              --head "$RELEASE_BRANCH" \
-              --title "Release/$VERSION" \
-              --body-file pr-body.md
+            title="Release/$VERSION"
+            url="${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/compare/${BASE_BRANCH}...${RELEASE_BRANCH}?expand=1&title=$(jq -rn --arg t "$title" '$t|@uri')"
+            {
+              echo "### Open the PR"
+              echo ""
+              echo "The branch is pushed. [Open the PR]($url) and paste the description below."
+              echo ""
+              echo '````markdown'
+              cat pr-body.md
+              echo '````'
+            } >> "$GITHUB_STEP_SUMMARY"
+            echo "::notice title=Open the PR::$url"
           fi
