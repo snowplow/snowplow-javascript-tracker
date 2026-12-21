@@ -54,6 +54,7 @@ function toBrowserTracker(namespace: string, core: TrackerCore): BrowserTracker 
     trackPageView: () => notImplemented,
     disableAnonymousTracking: () => notImplemented,
     enableAnonymousTracking: () => notImplemented,
+    getAnonymousTracking: () => false,
     clearUserData: () => notImplemented,
     addPlugin: () => notImplemented,
   };

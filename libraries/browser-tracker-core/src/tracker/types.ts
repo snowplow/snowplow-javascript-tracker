@@ -24,6 +24,10 @@ export type BuiltInContexts =
 
 /* Configuration for Anonymous Tracking */
 export type AnonymousTrackingOptions = boolean | { withSessionTracking?: boolean; withServerAnonymisation?: boolean };
+/**
+ * The current anonymous tracking state: `false` when it is off, otherwise which of its options are on
+ */
+export type AnonymousTrackingState = false | { withSessionTracking: boolean; withServerAnonymisation: boolean };
 /* Available configurations for different storage strategies */
 export type StateStorageStrategy = 'cookieAndLocalStorage' | 'cookie' | 'localStorage' | 'none';
 /* The supported platform values */
@@ -672,6 +676,14 @@ export interface BrowserTracker {
    * @param configuration - The configuration to use following activating anonymous tracking
    */
   enableAnonymousTracking: (configuration?: EnableAnonymousTrackingConfiguration) => void;
+
+  /**
+   * Get the current anonymous tracking state, as set by the `anonymousTracking` option,
+   * `enableAnonymousTracking()` and `disableAnonymousTracking()`
+   *
+   * @returns The current anonymous tracking state
+   */
+  getAnonymousTracking: () => AnonymousTrackingState;
 
   /**
    * Clears all cookies and local storage containing user and session identifiers

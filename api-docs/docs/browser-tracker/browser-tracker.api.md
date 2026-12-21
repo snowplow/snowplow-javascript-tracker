@@ -52,6 +52,12 @@ export type AnonymousTrackingOptions = boolean | {
 };
 
 // @public
+export type AnonymousTrackingState = false | {
+    withSessionTracking: boolean;
+    withServerAnonymisation: boolean;
+};
+
+// @public
 export interface BrowserPlugin extends CorePlugin {
     activateBrowserPlugin?: (tracker: BrowserTracker) => void;
 }
@@ -78,6 +84,7 @@ export interface BrowserTracker {
     enableActivityTrackingCallback: (configuration: ActivityTrackingConfiguration & ActivityTrackingConfigurationCallback) => void;
     enableAnonymousTracking: (configuration?: EnableAnonymousTrackingConfiguration) => void;
     flushBuffer: (configuration?: FlushBufferConfiguration) => void;
+    getAnonymousTracking: () => AnonymousTrackingState;
     getCookieName: (basename: string) => string;
     getDomainSessionId: () => string;
     getDomainSessionIndex: () => number;
@@ -362,6 +369,9 @@ export interface FlushBufferConfiguration {
     // (undocumented)
     newBufferSize?: number;
 }
+
+// @public
+export function getAnonymousTracking(trackerId?: string): AnonymousTrackingState | undefined;
 
 // @public
 export function getDomainSessionId(trackerId?: string): string | undefined;
