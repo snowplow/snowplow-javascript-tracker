@@ -1,0 +1,10 @@
+{
+  "changes": [
+    {
+      "packageName": "@snowplow/browser-tracker-core",
+      "comment": "Add setPendingDomainUserId method: a domain user ID kept in memory while anonymous, used when anonymous tracking is disabled and no domain user ID is stored",
+      "type": "none"
+    }
+  ],
+  "packageName": "@snowplow/browser-tracker-core"
+}
