@@ -514,6 +514,18 @@ export function enableAnonymousTracking(
 }
 
 /**
+ * Set the domain user ID that `disableAnonymousTracking()` uses if no domain user ID is stored by then
+ *
+ * @param id - The domain user ID, a UUID
+ * @param trackers - The tracker identifiers which the domain user ID will be set on
+ */
+export function setPendingDomainUserId(id: string, trackers?: Array<string>) {
+  dispatchToTrackers(trackers, (t) => {
+    t.setPendingDomainUserId(id);
+  });
+}
+
+/**
  * Clears all cookies and local storage containing user and session identifiers
  *
  * @param trackers - The tracker identifiers which the event will be sent to

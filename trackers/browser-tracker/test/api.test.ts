@@ -28,7 +28,7 @@
  * OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
  */
 
-import { newTracker, getDomainSessionId } from '../src';
+import { newTracker, getDomainSessionId, setPendingDomainUserId, disableAnonymousTracking } from '../src';
 
 describe('Browser Tracker API: #getDomainSessionId', () => {
   let cookieJar: string;
@@ -64,5 +64,17 @@ describe('Browser Tracker API: #getDomainSessionId', () => {
 
   it('returns undefined for an unknown tracker id', () => {
     expect(getDomainSessionId('missing-tracker')).toBeUndefined();
+  });
+});
+
+describe('Browser Tracker API: #setPendingDomainUserId', () => {
+  it('sets the domain user ID used when anonymous tracking is disabled on the named trackers', () => {
+    const pendingId = '7f8e6a1c-5b2d-4e3f-9a0b-1c2d3e4f5a6b';
+    const tracker = newTracker('sp-api-pending', '', { anonymousTracking: true, cookieName: '_sp_api_pending_' });
+
+    setPendingDomainUserId(pendingId, ['sp-api-pending']);
+    disableAnonymousTracking(undefined, ['sp-api-pending']);
+
+    expect(tracker?.getDomainUserId()).toBe(pendingId);
   });
 });

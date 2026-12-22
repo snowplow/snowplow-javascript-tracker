@@ -477,6 +477,9 @@ export function setDocumentTitle(title: string, trackers?: Array<string>): void;
 export function setOptOutCookie(name?: string | null, trackers?: Array<string>): void;
 
 // @public
+export function setPendingDomainUserId(id: string, trackers?: Array<string>): void;
+
+// @public
 export function setReferrerUrl(url: string, trackers?: Array<string>): void;
 
 // @public
