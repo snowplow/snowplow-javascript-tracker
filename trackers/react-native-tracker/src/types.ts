@@ -925,8 +925,9 @@ export type ReactNativeTracker = {
   readonly refreshPlatformContext: () => Promise<void>;
 };
 
-export {
-  version,
+export { version, LOG_LEVEL } from '@snowplow/tracker-core';
+
+export type {
   PageViewEvent,
   FormFocusOrChangeEvent,
   Timestamp,
@@ -951,7 +952,6 @@ export {
   RequestFailure,
   EventBatch,
   EventJsonWithKeys,
-  LOG_LEVEL,
   ConditionalContextProvider,
   ContextPrimitive,
   CorePluginConfiguration,

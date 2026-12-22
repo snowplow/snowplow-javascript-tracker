@@ -1,0 +1,11 @@
+{
+  "changes": [
+    {
+      "comment": "Fix ES module build re-exporting types as runtime values, which broke Vite and esbuild bundles",
+      "type": "none",
+      "packageName": "@snowplow/react-native-tracker"
+    }
+  ],
+  "packageName": "@snowplow/react-native-tracker",
+  "email": "matus@snowplowanalytics.com"
+}
