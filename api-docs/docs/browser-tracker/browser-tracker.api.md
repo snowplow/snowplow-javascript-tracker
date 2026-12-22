@@ -97,6 +97,7 @@ export interface BrowserTracker {
     setCustomUrl: (url: string) => void;
     setDocumentTitle: (title: string) => void;
     setOptOutCookie: (name?: string | null) => void;
+    setPendingDomainUserId: (id: string) => void;
     setReferrerUrl: (url: string) => void;
     setUserId: (userId?: string | null) => void;
     setUserIdFromCookie: (cookieName: string) => void;
@@ -474,6 +475,9 @@ export function setDocumentTitle(title: string, trackers?: Array<string>): void;
 
 // @public
 export function setOptOutCookie(name?: string | null, trackers?: Array<string>): void;
+
+// @public
+export function setPendingDomainUserId(id: string, trackers?: Array<string>): void;
 
 // @public
 export function setReferrerUrl(url: string, trackers?: Array<string>): void;

@@ -650,6 +650,17 @@ export interface BrowserTracker {
   enableAnonymousTracking: (configuration?: EnableAnonymousTrackingConfiguration) => void;
 
   /**
+   * Set the domain user ID that `disableAnonymousTracking()` uses if no domain user ID is stored by then.
+   * It is kept in memory only: never stored, and never sent while anonymous tracking is enabled.
+   * Ignored if `id` is not a UUID, or while an ID from the `domainUserId` option or an earlier call is pending.
+   * Like the `domainUserId` option, it is dropped when anonymous tracking is disabled, used or not,
+   * and by `clearUserData` unless `preserveUser` is set.
+   *
+   * @param id - The domain user ID, a UUID
+   */
+  setPendingDomainUserId: (id: string) => void;
+
+  /**
    * Clears all cookies and local storage containing user and session identifiers
    */
   clearUserData: (configuration?: ClearUserDataConfiguration) => void;

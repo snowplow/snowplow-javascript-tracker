@@ -1559,6 +1559,17 @@ export function Tracker(
         }
       },
 
+      setPendingDomainUserId: function (id: string) {
+        if (configDomainUserId !== undefined) {
+          return;
+        }
+        if (!isValidDomainUserId(id)) {
+          LOG.warn('setPendingDomainUserId must be given a UUID, ignoring it');
+          return;
+        }
+        configDomainUserId = id;
+      },
+
       clearUserData: clearUserDataAndCookies,
     };
 
