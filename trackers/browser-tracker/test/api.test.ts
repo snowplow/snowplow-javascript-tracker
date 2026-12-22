@@ -75,8 +75,13 @@ describe('Browser Tracker API: #getAnonymousTracking', () => {
   });
 
   it('defaults to the first initialised tracker when no id is provided', () => {
-    // 'sp-api-1', created without anonymous tracking in the suite above, is the first tracker in this module
-    expect(getAnonymousTracking()).toBe(false);
+    jest.isolateModules(() => {
+      const api: typeof import('../src') = require('../src');
+      api.newTracker('sp-api-anon-first', '', { anonymousTracking: { withServerAnonymisation: true } });
+      api.newTracker('sp-api-anon-second', '');
+
+      expect(api.getAnonymousTracking()).toEqual({ withSessionTracking: false, withServerAnonymisation: true });
+    });
   });
 
   it('returns undefined for an unknown tracker id', () => {
