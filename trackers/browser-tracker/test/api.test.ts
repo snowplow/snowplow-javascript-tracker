@@ -28,7 +28,7 @@
  * OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
  */
 
-import { newTracker, getDomainSessionId } from '../src';
+import { newTracker, getDomainSessionId, getAnonymousTracking } from '../src';
 
 describe('Browser Tracker API: #getDomainSessionId', () => {
   let cookieJar: string;
@@ -64,5 +64,27 @@ describe('Browser Tracker API: #getDomainSessionId', () => {
 
   it('returns undefined for an unknown tracker id', () => {
     expect(getDomainSessionId('missing-tracker')).toBeUndefined();
+  });
+});
+
+describe('Browser Tracker API: #getAnonymousTracking', () => {
+  it('exposes the anonymous tracking state of a named tracker', () => {
+    newTracker('sp-api-anon', '', { anonymousTracking: { withSessionTracking: true } });
+
+    expect(getAnonymousTracking('sp-api-anon')).toEqual({ withSessionTracking: true, withServerAnonymisation: false });
+  });
+
+  it('defaults to the first initialised tracker when no id is provided', () => {
+    jest.isolateModules(() => {
+      const api: typeof import('../src') = require('../src');
+      api.newTracker('sp-api-anon-first', '', { anonymousTracking: { withServerAnonymisation: true } });
+      api.newTracker('sp-api-anon-second', '');
+
+      expect(api.getAnonymousTracking()).toEqual({ withSessionTracking: false, withServerAnonymisation: true });
+    });
+  });
+
+  it('returns undefined for an unknown tracker id', () => {
+    expect(getAnonymousTracking('missing-tracker')).toBeUndefined();
   });
 });
