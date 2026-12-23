@@ -834,6 +834,24 @@ export function Tracker(
       return parseIdCookie(id, domainUserId, memorizedSessionId, memorizedVisitCount);
     }
 
+    /*
+     * Load visitor ID cookie, restoring the domain user ID from memory if it is blank in the cookie.
+     * This happens when another tracker with anonymous session tracking shares the cookie.
+     * Not to be used when initializing the IDs, as leaving anonymous tracking must generate a new domain user ID.
+     */
+    function loadIdCookieWithDomainUserId() {
+      const idCookie = loadDomainUserIdCookie();
+      if (!configAnonymousTracking && configStateStorageStrategy != 'none') {
+        if (idCookie[1]) {
+          // Another tracker or tab may have stored a different ID, so remember the latest one
+          domainUserId = idCookie[1];
+        } else if (domainUserId) {
+          idCookie[1] = domainUserId;
+        }
+      }
+      return idCookie;
+    }
+
     /**
      * Adds the protocol in front of our collector URL
      *
@@ -967,7 +985,7 @@ export function Tracker(
       return {
         beforeTrack: (payloadBuilder: PayloadBuilder) => {
           const existingSession = getSnowplowCookieValue('ses'),
-            idCookie = loadDomainUserIdCookie();
+            idCookie = loadIdCookieWithDomainUserId();
 
           const isFirstEventInSession = eventIndexFromIdCookie(idCookie) === 0;
 
@@ -1084,7 +1102,7 @@ export function Tracker(
      */
     function newSession() {
       // If cookies are enabled, base visit count and session ID on the cookies
-      let idCookie = loadDomainUserIdCookie();
+      let idCookie = loadIdCookieWithDomainUserId();
 
       // When cookies are enabled
       if (cookiesEnabledInIdCookie(idCookie)) {
@@ -1386,11 +1404,11 @@ export function Tracker(
       },
 
       getDomainUserId: function () {
-        return loadDomainUserIdCookie()[1];
+        return loadIdCookieWithDomainUserId()[1];
       },
 
       getDomainUserInfo: function () {
-        return loadDomainUserIdCookie();
+        return loadIdCookieWithDomainUserId();
       },
 
       getDomainSessionId: function () {

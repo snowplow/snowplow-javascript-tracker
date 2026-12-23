@@ -1,0 +1,11 @@
+{
+  "changes": [
+    {
+      "comment": "Fix empty domain user ID in events and client_session entity when sharing cookies with a tracker using anonymous session tracking (close #1374)",
+      "type": "patch",
+      "packageName": "@snowplow/browser-tracker-core"
+    }
+  ],
+  "packageName": "@snowplow/browser-tracker-core",
+  "email": "70451200+Ali-Karaki@users.noreply.github.com"
+}
