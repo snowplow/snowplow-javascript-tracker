@@ -24,6 +24,10 @@ export type BuiltInContexts =
 
 /* Configuration for Anonymous Tracking */
 export type AnonymousTrackingOptions = boolean | { withSessionTracking?: boolean; withServerAnonymisation?: boolean };
+/**
+ * The current anonymous tracking state: `false` when it is off, otherwise which of its options are on
+ */
+export type AnonymousTrackingState = false | { withSessionTracking: boolean; withServerAnonymisation: boolean };
 /* Available configurations for different storage strategies */
 export type StateStorageStrategy = 'cookieAndLocalStorage' | 'cookie' | 'localStorage' | 'none';
 /* The supported platform values */
@@ -192,6 +196,14 @@ export type TrackerConfiguration = {
    * @defaultValue false
    */
   anonymousTracking?: AnonymousTrackingOptions;
+  /**
+   * The domain user ID to use if the id cookie has none, instead of generating a new one.
+   * Use it to share the domain user ID with a server that renders the page on the first visit.
+   * Must be a UUID, other values are ignored.
+   * An existing domain user ID in the id cookie is never replaced.
+   * Not used while anonymous tracking is enabled, or after `clearUserData`.
+   */
+  initialDomainUserId?: string;
   /**
    * Use to configure built in contexts
    * @defaultValue `{ webPage: true, session: false, browser: false }`
@@ -467,6 +479,18 @@ export interface BrowserTracker {
   getDomainUserId: () => string;
 
   /**
+   * Set the domain user ID that `disableAnonymousTracking()` uses if no domain user ID is stored by then.
+   * It is kept in memory only: never stored, and never sent while anonymous tracking is enabled.
+   * Ignored, with a warning, if `id` is not a UUID, or while a different ID from the `initialDomainUserId` option
+   * or an earlier call is pending.
+   * Like the `initialDomainUserId` option, it is dropped when anonymous tracking is disabled, used or not,
+   * and by `clearUserData` unless `preserveUser` is set.
+   *
+   * @param id - The domain user ID, a UUID
+   */
+  setInitialDomainUserId: (id: string) => void;
+
+  /**
    * Get the visitor information (from first party cookie)
    *
    * @returns The domain user information array
@@ -672,6 +696,14 @@ export interface BrowserTracker {
    * @param configuration - The configuration to use following activating anonymous tracking
    */
   enableAnonymousTracking: (configuration?: EnableAnonymousTrackingConfiguration) => void;
+
+  /**
+   * Get the current anonymous tracking state, as set by the `anonymousTracking` option,
+   * `enableAnonymousTracking()` and `disableAnonymousTracking()`
+   *
+   * @returns The current anonymous tracking state
+   */
+  getAnonymousTracking: () => AnonymousTrackingState;
 
   /**
    * Clears all cookies and local storage containing user and session identifiers

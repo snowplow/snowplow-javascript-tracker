@@ -52,6 +52,12 @@ export type AnonymousTrackingOptions = boolean | {
 };
 
 // @public
+export type AnonymousTrackingState = false | {
+    withSessionTracking: boolean;
+    withServerAnonymisation: boolean;
+};
+
+// @public
 export interface BrowserPlugin extends CorePlugin {
     activateBrowserPlugin?: (tracker: BrowserTracker) => void;
 }
@@ -78,6 +84,7 @@ export interface BrowserTracker {
     enableActivityTrackingCallback: (configuration: ActivityTrackingConfiguration & ActivityTrackingConfigurationCallback) => void;
     enableAnonymousTracking: (configuration?: EnableAnonymousTrackingConfiguration) => void;
     flushBuffer: (configuration?: FlushBufferConfiguration) => void;
+    getAnonymousTracking: () => AnonymousTrackingState;
     getCookieName: (basename: string) => string;
     getDomainSessionId: () => string;
     getDomainSessionIndex: () => number;
@@ -96,6 +103,7 @@ export interface BrowserTracker {
     setCookiePath: (path: string) => void;
     setCustomUrl: (url: string) => void;
     setDocumentTitle: (title: string) => void;
+    setInitialDomainUserId: (id: string) => void;
     setOptOutCookie: (name?: string | null) => void;
     setReferrerUrl: (url: string) => void;
     setUserId: (userId?: string | null) => void;
@@ -364,6 +372,9 @@ export interface FlushBufferConfiguration {
 }
 
 // @public
+export function getAnonymousTracking(trackerId?: string): AnonymousTrackingState | undefined;
+
+// @public
 export function getDomainSessionId(trackerId?: string): string | undefined;
 
 // @public
@@ -494,6 +505,9 @@ export function setCustomUrl(url: string, trackers?: Array<string>): void;
 export function setDocumentTitle(title: string, trackers?: Array<string>): void;
 
 // @public
+export function setInitialDomainUserId(id: string, trackers?: Array<string>): void;
+
+// @public
 export function setOptOutCookie(name?: string | null, trackers?: Array<string>): void;
 
 // @public
@@ -571,6 +585,7 @@ export type TrackerConfiguration = {
     stateStorageStrategy?: StateStorageStrategy;
     resetActivityTrackingOnPageView?: boolean;
     anonymousTracking?: AnonymousTrackingOptions;
+    initialDomainUserId?: string;
     contexts?: BuiltInContexts;
     plugins?: Array<BrowserPlugin>;
     onSessionUpdateCallback?: (updatedSession: ClientSession) => void;

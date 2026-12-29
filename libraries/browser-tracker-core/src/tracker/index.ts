@@ -65,6 +65,7 @@ import {
   incrementEventIndexInIdCookie,
   emptyIdCookie,
   eventIndexFromIdCookie,
+  isValidDomainUserId,
 } from './id_cookie';
 import {
   CLIENT_SESSION_SCHEMA,
@@ -287,6 +288,8 @@ export function Tracker(
       domainHash: string,
       // Domain unique user ID
       domainUserId: string,
+      // Domain user ID to use if the id cookie has none
+      configInitialDomainUserId = trackerConfiguration.initialDomainUserId,
       // ID for the current session
       memorizedSessionId: string,
       // Index for the current session - kept in memory in case cookies are disabled
@@ -325,6 +328,11 @@ export function Tracker(
       { useExtendedCrossDomainLinker, collectCrossDomainAttributes } = getExtendedCrossDomainTrackingConfiguration(
         trackerConfiguration.useExtendedCrossDomainLinker || false
       );
+
+    if (configInitialDomainUserId !== undefined && !isValidDomainUserId(configInitialDomainUserId)) {
+      LOG.warn('initialDomainUserId must be a UUID, ignoring it');
+      configInitialDomainUserId = undefined;
+    }
 
     if (discoverRootDomain && !configCookieDomain) {
       configCookieDomain = findRootDomain(configCookieSameSite, configCookieSecure);
@@ -764,6 +772,7 @@ export function Tracker(
       if (!configuration?.preserveUser) {
         domainUserId = configAnonymousTracking ? '' : uuid();
         businessUserId = null;
+        configInitialDomainUserId = undefined;
       }
     }
 
@@ -798,9 +807,17 @@ export function Tracker(
       }
 
       const sesCookieSet = configStateStorageStrategy != 'none' && !!getSnowplowCookieValue('ses');
+      if (configInitialDomainUserId && !configAnonymousTracking && !getSnowplowCookieValue('id')) {
+        // loadDomainUserIdCookie() falls back to the in-memory ID, which would win over the initial one
+        domainUserId = '';
+      }
       const idCookie = loadDomainUserIdCookie();
 
-      domainUserId = initializeDomainUserId(idCookie, configAnonymousTracking);
+      domainUserId = initializeDomainUserId(idCookie, configAnonymousTracking, configInitialDomainUserId);
+      // Kept while anonymous tracking is enabled, so it can be used once it is disabled
+      if (!configAnonymousTracking) {
+        configInitialDomainUserId = undefined;
+      }
 
       if (!sesCookieSet) {
         memorizedSessionId = startNewIdCookieSession(idCookie);
@@ -1389,6 +1406,20 @@ export function Tracker(
         return loadDomainUserIdCookie()[1];
       },
 
+      setInitialDomainUserId: function (id: string) {
+        if (!isValidDomainUserId(id)) {
+          LOG.warn('setInitialDomainUserId must be given a UUID, ignoring it');
+          return;
+        }
+        if (configInitialDomainUserId !== undefined) {
+          if (configInitialDomainUserId !== id) {
+            LOG.warn('An initial domain user ID is already set, ignoring the new one');
+          }
+          return;
+        }
+        configInitialDomainUserId = id;
+      },
+
       getDomainUserInfo: function () {
         return loadDomainUserIdCookie();
       },
@@ -1546,6 +1577,15 @@ export function Tracker(
         if (!configAnonymousSessionTracking) {
           resetPageView();
         }
+      },
+
+      getAnonymousTracking: function () {
+        return configAnonymousTracking
+          ? {
+              withSessionTracking: configAnonymousSessionTracking,
+              withServerAnonymisation: configAnonymousServerTracking,
+            }
+          : false;
       },
 
       clearUserData: clearUserDataAndCookies,
