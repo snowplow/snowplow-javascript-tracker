@@ -270,6 +270,19 @@ describe('setInitialDomainUserId', () => {
       expect(payloads[0].duid).toBe(DOMAIN_USER_ID);
     });
 
+    it('uses an ID set after user data is cleared and then consent withdrawn', () => {
+      const { tracker, payloads } = trackerWithPayloads();
+
+      tracker.clearUserData();
+      tracker.enableAnonymousTracking();
+      tracker.setInitialDomainUserId(DOMAIN_USER_ID);
+      tracker.disableAnonymousTracking();
+      tracker.trackPageView();
+
+      expect(payloads[0].duid).toBe(DOMAIN_USER_ID);
+      expect(storedDomainUserId(cookie(tracker.getCookieName('id')))).toBe(DOMAIN_USER_ID);
+    });
+
     it('keeps an ID already given as the initialDomainUserId option', () => {
       const { tracker, payloads } = trackerWithPayloads({ initialDomainUserId: EXISTING_ID, anonymousTracking: true });
 

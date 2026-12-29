@@ -805,6 +805,10 @@ export function Tracker(
       }
 
       const sesCookieSet = configStateStorageStrategy != 'none' && !!getSnowplowCookieValue('ses');
+      if (configInitialDomainUserId && !configAnonymousTracking && !getSnowplowCookieValue('id')) {
+        // loadDomainUserIdCookie() falls back to the in-memory ID, which would win over the initial one
+        domainUserId = '';
+      }
       const idCookie = loadDomainUserIdCookie();
 
       domainUserId = initializeDomainUserId(idCookie, configAnonymousTracking, configInitialDomainUserId);
