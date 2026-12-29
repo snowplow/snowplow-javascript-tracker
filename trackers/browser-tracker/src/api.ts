@@ -519,9 +519,9 @@ export function enableAnonymousTracking(
  * @param id - The domain user ID, a UUID
  * @param trackers - The tracker identifiers which the domain user ID will be set on
  */
-export function setPendingDomainUserId(id: string, trackers?: Array<string>) {
+export function setInitialDomainUserId(id: string, trackers?: Array<string>) {
   dispatchToTrackers(trackers, (t) => {
-    t.setPendingDomainUserId(id);
+    t.setInitialDomainUserId(id);
   });
 }
 

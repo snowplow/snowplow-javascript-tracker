@@ -2,7 +2,7 @@
   "changes": [
     {
       "packageName": "@snowplow/browser-tracker",
-      "comment": "Add setPendingDomainUserId function",
+      "comment": "Add setInitialDomainUserId function",
       "type": "none"
     }
   ],

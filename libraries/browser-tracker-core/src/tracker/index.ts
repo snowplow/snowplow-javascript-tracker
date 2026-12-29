@@ -1400,6 +1400,17 @@ export function Tracker(
         return loadDomainUserIdCookie()[1];
       },
 
+      setInitialDomainUserId: function (id: string) {
+        if (configInitialDomainUserId !== undefined) {
+          return;
+        }
+        if (!isValidDomainUserId(id)) {
+          LOG.warn('setInitialDomainUserId must be given a UUID, ignoring it');
+          return;
+        }
+        configInitialDomainUserId = id;
+      },
+
       getDomainUserInfo: function () {
         return loadDomainUserIdCookie();
       },
@@ -1557,17 +1568,6 @@ export function Tracker(
         if (!configAnonymousSessionTracking) {
           resetPageView();
         }
-      },
-
-      setPendingDomainUserId: function (id: string) {
-        if (configDomainUserId !== undefined) {
-          return;
-        }
-        if (!isValidDomainUserId(id)) {
-          LOG.warn('setPendingDomainUserId must be given a UUID, ignoring it');
-          return;
-        }
-        configDomainUserId = id;
       },
 
       clearUserData: clearUserDataAndCookies,

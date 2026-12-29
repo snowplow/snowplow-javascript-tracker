@@ -2,7 +2,7 @@
   "changes": [
     {
       "packageName": "@snowplow/react-native-tracker",
-      "comment": "Add setPendingDomainUserId to the browser plugin tracker adapter as not implemented",
+      "comment": "Add setInitialDomainUserId to the browser plugin tracker adapter as not implemented",
       "type": "none"
     }
   ],

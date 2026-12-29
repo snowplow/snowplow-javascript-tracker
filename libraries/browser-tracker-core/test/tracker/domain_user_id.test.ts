@@ -173,7 +173,7 @@ describe('initialDomainUserId tracker configuration', () => {
   });
 });
 
-describe('setPendingDomainUserId', () => {
+describe('setInitialDomainUserId', () => {
   let warnSpy: jest.SpyInstance;
 
   beforeEach(() => {
@@ -221,7 +221,7 @@ describe('setPendingDomainUserId', () => {
     ])('neither stores nor sends the ID with %s, and uses it when disabled', (_, anonymousTracking) => {
       const { tracker, payloads } = trackerWithPayloads({ anonymousTracking });
 
-      tracker.setPendingDomainUserId(DOMAIN_USER_ID);
+      tracker.setInitialDomainUserId(DOMAIN_USER_ID);
       tracker.trackPageView();
       expect(JSON.stringify(payloads[0])).not.toContain(DOMAIN_USER_ID);
       expect(storedState()).not.toContain(DOMAIN_USER_ID);
@@ -237,7 +237,7 @@ describe('setPendingDomainUserId', () => {
       document.cookie = createTestIdCookie({ domainUserId: EXISTING_ID, sessionId: 'ses', visitCount: 3 });
       const { tracker, payloads } = trackerWithPayloads({ anonymousTracking: true });
 
-      tracker.setPendingDomainUserId(DOMAIN_USER_ID);
+      tracker.setInitialDomainUserId(DOMAIN_USER_ID);
       tracker.disableAnonymousTracking();
       tracker.trackPageView();
 
@@ -247,7 +247,7 @@ describe('setPendingDomainUserId', () => {
     it('drops the ID on clearUserData', () => {
       const { tracker, payloads } = trackerWithPayloads({ anonymousTracking: true });
 
-      tracker.setPendingDomainUserId(DOMAIN_USER_ID);
+      tracker.setInitialDomainUserId(DOMAIN_USER_ID);
       tracker.clearUserData();
       tracker.disableAnonymousTracking();
       tracker.trackPageView();
@@ -259,21 +259,21 @@ describe('setPendingDomainUserId', () => {
     it('uses a new ID set after consent is withdrawn and user data cleared', () => {
       const { tracker, payloads } = trackerWithPayloads({ anonymousTracking: true });
 
-      tracker.setPendingDomainUserId(EXISTING_ID);
+      tracker.setInitialDomainUserId(EXISTING_ID);
       tracker.disableAnonymousTracking();
       tracker.enableAnonymousTracking();
       tracker.clearUserData();
-      tracker.setPendingDomainUserId(DOMAIN_USER_ID);
+      tracker.setInitialDomainUserId(DOMAIN_USER_ID);
       tracker.disableAnonymousTracking();
       tracker.trackPageView();
 
       expect(payloads[0].duid).toBe(DOMAIN_USER_ID);
     });
 
-    it('keeps an ID already given as the domainUserId option', () => {
-      const { tracker, payloads } = trackerWithPayloads({ domainUserId: EXISTING_ID, anonymousTracking: true });
+    it('keeps an ID already given as the initialDomainUserId option', () => {
+      const { tracker, payloads } = trackerWithPayloads({ initialDomainUserId: EXISTING_ID, anonymousTracking: true });
 
-      tracker.setPendingDomainUserId(DOMAIN_USER_ID);
+      tracker.setInitialDomainUserId(DOMAIN_USER_ID);
       tracker.disableAnonymousTracking();
       tracker.trackPageView();
 
@@ -283,7 +283,7 @@ describe('setPendingDomainUserId', () => {
     it('ignores an ID that is not a UUID and logs a warning', () => {
       const { tracker, payloads } = trackerWithPayloads({ anonymousTracking: true });
 
-      tracker.setPendingDomainUserId('not-a-uuid');
+      tracker.setInitialDomainUserId('not-a-uuid');
       tracker.disableAnonymousTracking();
       tracker.trackPageView();
 

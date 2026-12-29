@@ -25,6 +25,7 @@ function toBrowserTracker(namespace: string, core: TrackerCore): BrowserTracker 
     getCookieName: () => '',
     getUserId: () => undefined,
     getDomainUserId: () => '',
+    setInitialDomainUserId: () => notImplemented,
     getDomainUserInfo: (): ParsedIdCookie => ['', '', 0, 0, 0, undefined, '', '', '', undefined, 0],
     getDomainSessionId: () => '',
     setReferrerUrl: () => notImplemented,
@@ -54,7 +55,6 @@ function toBrowserTracker(namespace: string, core: TrackerCore): BrowserTracker 
     trackPageView: () => notImplemented,
     disableAnonymousTracking: () => notImplemented,
     enableAnonymousTracking: () => notImplemented,
-    setPendingDomainUserId: () => notImplemented,
     clearUserData: () => notImplemented,
     addPlugin: () => notImplemented,
   };
