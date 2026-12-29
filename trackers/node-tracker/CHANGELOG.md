@@ -1,6 +1,16 @@
 # Change Log - @snowplow/node-tracker
 
-This log was last generated on Sat, 07 Nov 2026 08:41:31 GMT and should not be manually modified.
+This log was last generated on Thu, 17 Dec 2026 12:48:38 GMT and should not be manually modified.
+
+## 4.12.0
+Thu, 17 Dec 2026 12:48:38 GMT
+
+_Version update only_
+
+## 4.11.0
+Wed, 16 Dec 2026 12:24:24 GMT
+
+_Version update only_
 
 ## 4.10.3
 Sat, 07 Nov 2026 08:41:31 GMT

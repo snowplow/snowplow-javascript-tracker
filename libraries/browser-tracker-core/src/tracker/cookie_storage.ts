@@ -1,5 +1,6 @@
+import { LOG } from '@snowplow/tracker-core';
 import { cookie, deleteCookie } from '../helpers';
-
+import type { CookieSameSite, CookieStore } from './types';
 
 /**
  * Cookie storage interface for reading and writing cookies.
@@ -60,7 +61,14 @@ export interface AsyncCookieStorage extends CookieStorage {
 
 interface Cookie {
   getValue: () => string;
-  setValue: (value?: string, ttl?: number, path?: string, domain?: string, samesite?: string, secure?: boolean) => boolean;
+  setValue: (
+    value?: string,
+    ttl?: number,
+    path?: string,
+    domain?: string,
+    samesite?: string,
+    secure?: boolean
+  ) => boolean;
   deleteValue: (path?: string, domainName?: string, sameSite?: string, secure?: boolean) => void;
   flush: () => void;
 }
@@ -81,7 +89,14 @@ function newCookie(name: string): Cookie {
     return cookie(name);
   }
 
-  function setValue(value?: string, ttl?: number, path?: string, domain?: string, samesite?: string, secure?: boolean): boolean {
+  function setValue(
+    value?: string,
+    ttl?: number,
+    path?: string,
+    domain?: string,
+    samesite?: string,
+    secure?: boolean
+  ): boolean {
     lastSetValueArgs = [value, ttl, path, domain, samesite, secure];
     flushed = false;
 
@@ -206,3 +221,57 @@ export const syncCookieStorage: CookieStorage = {
   deleteCookie,
   flush: () => {},
 };
+
+/**
+ * Routes reads, writes and deletes of `storage` through a user wrapper, falling back to `storage` if the wrapper throws.
+ * Flushing always goes to `storage` so batched and synchronous session writes keep working.
+ */
+export function wrapCookieStorage(storage: CookieStorage, wrap: (store: CookieStore) => CookieStore): CookieStorage {
+  const builtIn: CookieStore = {
+    get: (name) => storage.getCookie(name) || undefined,
+    set: (name, value, { ttl, path, domain, sameSite, secure }) =>
+      storage.setCookie(name, value, ttl, path, domain, sameSite, secure),
+    delete: (name, { path, domain, sameSite, secure }) => storage.deleteCookie(name, path, domain, sameSite, secure),
+  };
+
+  let warned = false;
+  function guard<T>(call: () => T, fallback: () => T): T {
+    try {
+      return call();
+    } catch (e) {
+      if (!warned) {
+        warned = true;
+        LOG.warn('cookieStore wrapper failed, falling back to the built-in cookie store', e);
+      }
+      return fallback();
+    }
+  }
+
+  const custom = guard(
+    () => wrap(builtIn),
+    () => builtIn
+  );
+
+  return {
+    getCookie: (name) =>
+      guard(
+        () => custom.get(name),
+        () => builtIn.get(name)
+      ) ?? '',
+    setCookie: (name, value = '', ttl, path, domain, samesite, secure) => {
+      const attributes = { ttl, path, domain, sameSite: samesite as CookieSameSite, secure };
+      return guard(
+        () => custom.set(name, value, attributes),
+        () => builtIn.set(name, value, attributes)
+      );
+    },
+    deleteCookie: (name, path, domain, sameSite, secure) => {
+      const attributes = { path, domain, sameSite: sameSite as CookieSameSite, secure };
+      guard(
+        () => custom.delete(name, attributes),
+        () => builtIn.delete(name, attributes)
+      );
+    },
+    flush: () => storage.flush(),
+  };
+}

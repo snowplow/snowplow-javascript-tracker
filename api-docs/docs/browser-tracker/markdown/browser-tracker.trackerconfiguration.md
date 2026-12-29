@@ -33,6 +33,7 @@ type TrackerConfiguration = {
     preservePageViewIdForUrl?: PreservePageViewIdForUrl;
     preserveOriginalReferrer?: boolean;
     synchronousCookieWrite?: boolean;
+    cookieStore?: (store: CookieStore) => CookieStore;
     disableSessionContextWithinWebView?: boolean;
 } & EmitterConfigurationBase & LocalStorageEventStoreConfigurationBase;
 ```

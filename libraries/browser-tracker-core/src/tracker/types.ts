@@ -31,6 +31,28 @@ export type Platform = 'web' | 'mob' | 'pc' | 'srv' | 'app' | 'tv' | 'cnsl' | 'i
 /* The supported Cookie SameSite values */
 export type CookieSameSite = 'None' | 'Lax' | 'Strict';
 
+/** Attributes the tracker sets on its cookies. */
+export interface CookieAttributes {
+  /** Lifetime in seconds. Unset for a session cookie. */
+  ttl?: number;
+  path?: string;
+  domain?: string;
+  sameSite?: CookieSameSite;
+  secure?: boolean;
+}
+
+/** Key-value access to the tracker's cookies. Values are opaque strings. */
+export interface CookieStore {
+  /** Returns undefined if the cookie is not set. */
+  get(name: string): string | undefined;
+  /**
+   * Returns false if the cookie can't be stored.
+   * Wrappers must return the result of the built-in store: `onSessionUpdateCallback` is only called after a successful write.
+   */
+  set(name: string, value: string, attributes: CookieAttributes): boolean;
+  delete(name: string, attributes: Omit<CookieAttributes, 'ttl'>): void;
+}
+
 /* Available configuration for the extended cross domain linker */
 export type ExtendedCrossDomainLinkerAttributes = {
   userId?: boolean;
@@ -233,6 +255,16 @@ export type TrackerConfiguration = {
    * @defaultValue false
    */
   synchronousCookieWrite?: boolean;
+  /**
+   * Wraps the built-in store the tracker uses to read, write and delete its cookies, e.g. to rename or mirror them.
+   * Covers the `_sp_id`, `_sp_ses`, opt-out and business user ID cookies; this list may grow.
+   * With the `localStorage` state storage strategy, user and session state bypasses the wrapper, but opt-out and business
+   * user ID cookie reads and the cookie deletes in `clearUserData` still go through it.
+   * Batched writes stay internal and are still flushed.
+   * If the wrapper throws, the tracker falls back to the built-in store and logs a warning once.
+   * @experimental
+   */
+  cookieStore?: (store: CookieStore) => CookieStore;
   /**
    * When set to `true`, the tracker will not attach the `client_session` context entity to events
    * when running inside a mobile WebView (i.e. when a Snowplow V2 WebView interface is detected).
