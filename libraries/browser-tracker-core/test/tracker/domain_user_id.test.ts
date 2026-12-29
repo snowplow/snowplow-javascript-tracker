@@ -29,7 +29,7 @@ function trackerWithPayloads(configuration: TrackerConfiguration = {}) {
   return { tracker, payloads };
 }
 
-describe('domainUserId tracker configuration', () => {
+describe('initialDomainUserId tracker configuration', () => {
   let warnSpy: jest.SpyInstance;
 
   beforeEach(() => {
@@ -42,8 +42,8 @@ describe('domainUserId tracker configuration', () => {
     warnSpy.mockRestore();
   });
 
-  it('uses domainUserId and writes it to the id cookie when it has none', () => {
-    const { tracker, payloads } = trackerWithPayloads({ domainUserId: DOMAIN_USER_ID });
+  it('uses initialDomainUserId and writes it to the id cookie when it has none', () => {
+    const { tracker, payloads } = trackerWithPayloads({ initialDomainUserId: DOMAIN_USER_ID });
 
     expect(tracker.getDomainUserId()).toBe(DOMAIN_USER_ID);
     expect(storedDomainUserId(cookie(tracker.getCookieName('id')))).toBe(DOMAIN_USER_ID);
@@ -53,10 +53,10 @@ describe('domainUserId tracker configuration', () => {
     expect(warnSpy).not.toHaveBeenCalled();
   });
 
-  it('keeps the existing ID and ignores domainUserId when the id cookie has one', () => {
+  it('keeps the existing ID and ignores initialDomainUserId when the id cookie has one', () => {
     document.cookie = createTestIdCookie({ domainUserId: EXISTING_ID, sessionId: 'ses', visitCount: 3 });
 
-    const { tracker, payloads } = trackerWithPayloads({ domainUserId: DOMAIN_USER_ID });
+    const { tracker, payloads } = trackerWithPayloads({ initialDomainUserId: DOMAIN_USER_ID });
 
     expect(tracker.getDomainUserId()).toBe(EXISTING_ID);
     expect(storedDomainUserId(cookie(tracker.getCookieName('id')))).toBe(EXISTING_ID);
@@ -65,17 +65,17 @@ describe('domainUserId tracker configuration', () => {
     expect(payloads[0].duid).toBe(EXISTING_ID);
   });
 
-  it('uses domainUserId when the id cookie has an empty domain user ID', () => {
+  it('uses initialDomainUserId when the id cookie has an empty domain user ID', () => {
     // E.g. written by an earlier visit with anonymous session tracking
     document.cookie = createTestIdCookie({ domainUserId: '', sessionId: 'ses' });
 
-    const { tracker } = trackerWithPayloads({ domainUserId: DOMAIN_USER_ID });
+    const { tracker } = trackerWithPayloads({ initialDomainUserId: DOMAIN_USER_ID });
 
     expect(tracker.getDomainUserId()).toBe(DOMAIN_USER_ID);
   });
 
-  it('generates a random ID and logs a warning when domainUserId is not a UUID', () => {
-    const { tracker, payloads } = trackerWithPayloads({ domainUserId: 'not-a-uuid' });
+  it('generates a random ID and logs a warning when initialDomainUserId is not a UUID', () => {
+    const { tracker, payloads } = trackerWithPayloads({ initialDomainUserId: 'not-a-uuid' });
 
     const duid = tracker.getDomainUserId();
     expect(duid).not.toBe('not-a-uuid');
@@ -86,16 +86,22 @@ describe('domainUserId tracker configuration', () => {
     expect(payloads[0].duid).toBe(duid);
   });
 
-  it('stores domainUserId in local storage with the localStorage strategy', () => {
-    const { tracker } = trackerWithPayloads({ domainUserId: DOMAIN_USER_ID, stateStorageStrategy: 'localStorage' });
+  it('stores initialDomainUserId in local storage with the localStorage strategy', () => {
+    const { tracker } = trackerWithPayloads({
+      initialDomainUserId: DOMAIN_USER_ID,
+      stateStorageStrategy: 'localStorage',
+    });
 
     expect(tracker.getDomainUserId()).toBe(DOMAIN_USER_ID);
     expect(storedDomainUserId(localStorage.getItem(tracker.getCookieName('id')))).toBe(DOMAIN_USER_ID);
     expect(cookie(tracker.getCookieName('id'))).toBe('');
   });
 
-  it('does not store domainUserId with stateStorageStrategy none, like a generated ID', () => {
-    const { tracker, payloads } = trackerWithPayloads({ domainUserId: DOMAIN_USER_ID, stateStorageStrategy: 'none' });
+  it('does not store initialDomainUserId with stateStorageStrategy none, like a generated ID', () => {
+    const { tracker, payloads } = trackerWithPayloads({
+      initialDomainUserId: DOMAIN_USER_ID,
+      stateStorageStrategy: 'none',
+    });
     const { tracker: control, payloads: controlPayloads } = trackerWithPayloads({ stateStorageStrategy: 'none' });
 
     tracker.trackPageView();
@@ -108,8 +114,8 @@ describe('domainUserId tracker configuration', () => {
     expect(controlPayloads[0].duid).toBeUndefined();
   });
 
-  it('does not use or store domainUserId while anonymous tracking is enabled, and uses it once disabled', () => {
-    const { tracker, payloads } = trackerWithPayloads({ domainUserId: DOMAIN_USER_ID, anonymousTracking: true });
+  it('does not use or store initialDomainUserId while anonymous tracking is enabled, and uses it once disabled', () => {
+    const { tracker, payloads } = trackerWithPayloads({ initialDomainUserId: DOMAIN_USER_ID, anonymousTracking: true });
 
     tracker.trackPageView();
     expect(payloads[0].duid).toBeFalsy();
@@ -123,9 +129,9 @@ describe('domainUserId tracker configuration', () => {
     expect(payloads[1].duid).toBe(DOMAIN_USER_ID);
   });
 
-  it('does not store domainUserId with anonymous session tracking, and uses it once disabled', () => {
+  it('does not store initialDomainUserId with anonymous session tracking, and uses it once disabled', () => {
     const { tracker, payloads } = trackerWithPayloads({
-      domainUserId: DOMAIN_USER_ID,
+      initialDomainUserId: DOMAIN_USER_ID,
       anonymousTracking: { withSessionTracking: true },
     });
 
@@ -144,8 +150,8 @@ describe('domainUserId tracker configuration', () => {
     expect(payloads[1].sid).toBe(payloads[0].sid);
   });
 
-  it('does not bring domainUserId back after clearUserData', () => {
-    const { tracker, payloads } = trackerWithPayloads({ domainUserId: DOMAIN_USER_ID, anonymousTracking: true });
+  it('does not bring initialDomainUserId back after clearUserData', () => {
+    const { tracker, payloads } = trackerWithPayloads({ initialDomainUserId: DOMAIN_USER_ID, anonymousTracking: true });
 
     tracker.clearUserData();
     tracker.disableAnonymousTracking();
@@ -156,8 +162,8 @@ describe('domainUserId tracker configuration', () => {
     expect(payloads[0].duid).toMatch(UUID_REGEX);
   });
 
-  it('generates a new random ID when user data is cleared after using domainUserId', () => {
-    const { tracker, payloads } = trackerWithPayloads({ domainUserId: DOMAIN_USER_ID });
+  it('generates a new random ID when user data is cleared after using initialDomainUserId', () => {
+    const { tracker, payloads } = trackerWithPayloads({ initialDomainUserId: DOMAIN_USER_ID });
 
     tracker.clearUserData();
     tracker.trackPageView();

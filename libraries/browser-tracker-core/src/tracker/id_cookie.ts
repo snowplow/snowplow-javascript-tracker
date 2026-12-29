@@ -146,19 +146,19 @@ export function isValidDomainUserId(value: unknown): value is string {
  *
  * @param idCookie Parsed cookie
  * @param configAnonymousTracking Whether anonymous tracking is enabled
- * @param configDomainUserId Domain user ID to use instead of generating a new one
+ * @param initialDomainUserId Domain user ID to use instead of generating a new one
  * @returns Domain user ID
  */
 export function initializeDomainUserId(
   idCookie: ParsedIdCookie,
   configAnonymousTracking: boolean,
-  configDomainUserId?: string
+  initialDomainUserId?: string
 ) {
   let domainUserId;
   if (idCookie[domainUserIdIndex]) {
     domainUserId = idCookie[domainUserIdIndex];
   } else if (!configAnonymousTracking) {
-    domainUserId = configDomainUserId || uuid();
+    domainUserId = initialDomainUserId || uuid();
     idCookie[domainUserIdIndex] = domainUserId;
   } else {
     domainUserId = '';

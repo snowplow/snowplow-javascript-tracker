@@ -2,7 +2,7 @@
   "changes": [
     {
       "packageName": "@snowplow/javascript-tracker",
-      "comment": "Add test coverage for the domainUserId newTracker option in sp.js",
+      "comment": "Add test coverage for the initialDomainUserId newTracker option in sp.js",
       "type": "none"
     }
   ],

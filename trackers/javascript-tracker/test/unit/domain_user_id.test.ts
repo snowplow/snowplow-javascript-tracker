@@ -10,7 +10,7 @@ Object.defineProperty(global, 'crypto', {
   configurable: true,
 });
 
-describe('sp.js newTracker domainUserId option', () => {
+describe('sp.js newTracker initialDomainUserId option', () => {
   function getDomainUserId(queue: { push: (...args: any[]) => void }, trackerName: string) {
     let duid: string | undefined;
     queue.push([
@@ -21,14 +21,14 @@ describe('sp.js newTracker domainUserId option', () => {
     return duid;
   }
 
-  it('uses domainUserId and writes it to the id cookie', () => {
+  it('uses initialDomainUserId and writes it to the id cookie', () => {
     const queue = InQueueManager('snowplow', [
       // cookieSecure: false because the jsdom test page is served over http
       [
         'newTracker',
         'sp1',
         'collector.example.com',
-        { domainUserId: DOMAIN_USER_ID, cookieSecure: false, customFetch: stubFetch },
+        { initialDomainUserId: DOMAIN_USER_ID, cookieSecure: false, customFetch: stubFetch },
       ],
     ]);
 
@@ -36,21 +36,21 @@ describe('sp.js newTracker domainUserId option', () => {
     expect(document.cookie).toMatch(new RegExp(`_sp_id\\.[0-9a-f]{4}=${DOMAIN_USER_ID}\\.`));
   });
 
-  it('ignores an invalid domainUserId', () => {
+  it('ignores an invalid initialDomainUserId', () => {
     const warn = jest.spyOn(console, 'warn').mockImplementation(() => {});
     const queue = InQueueManager('snowplow', [
       [
         'newTracker',
         'sp2',
         'collector.example.com',
-        { domainUserId: 'not-a-uuid', cookieName: '_sp2_', cookieSecure: false, customFetch: stubFetch },
+        { initialDomainUserId: 'not-a-uuid', cookieName: '_sp2_', cookieSecure: false, customFetch: stubFetch },
       ],
     ]);
 
     const duid = getDomainUserId(queue, 'sp2');
     expect(duid).not.toBe('not-a-uuid');
     expect(duid).toMatch(/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/);
-    expect(warn).toHaveBeenCalledWith(expect.stringContaining('domainUserId must be a UUID'));
+    expect(warn).toHaveBeenCalledWith(expect.stringContaining('initialDomainUserId must be a UUID'));
     warn.mockRestore();
   });
 });
