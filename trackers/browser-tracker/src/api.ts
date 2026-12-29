@@ -43,6 +43,7 @@ import {
   DisableAnonymousTrackingConfiguration,
   EnableAnonymousTrackingConfiguration,
   AnonymousTrackingOptions,
+  AnonymousTrackingState,
   FlushBufferConfiguration,
   PageViewEvent,
   ClearUserDataConfiguration,
@@ -81,6 +82,7 @@ export {
   EnableAnonymousTrackingConfiguration,
   DisableAnonymousTrackingConfiguration,
   AnonymousTrackingOptions,
+  AnonymousTrackingState,
   ClearUserDataConfiguration,
   ConditionalContextProvider,
   ContextPrimitive,
@@ -118,10 +120,23 @@ export function newSession(trackers?: Array<string>) {
  * @returns The domain session ID, or undefined if no matching tracker is found
  */
 export function getDomainSessionId(trackerId?: string): string | undefined {
+  return namedOrFirstTracker(trackerId)?.getDomainSessionId();
+}
+
+/**
+ * Get the current anonymous tracking state for a tracker.
+ *
+ * @param trackerId - The tracker identifier which the anonymous tracking state will be retrieved from.
+ *                     Defaults to the first initialised tracker.
+ * @returns The anonymous tracking state, or undefined if no matching tracker is found
+ */
+export function getAnonymousTracking(trackerId?: string): AnonymousTrackingState | undefined {
+  return namedOrFirstTracker(trackerId)?.getAnonymousTracking();
+}
+
+function namedOrFirstTracker(trackerId?: string) {
   const resolvedTrackerId = trackerId ?? allTrackerNames()[0];
-  if (!resolvedTrackerId) return undefined;
-  const tracker = getTracker(resolvedTrackerId);
-  return tracker ? tracker.getDomainSessionId() : undefined;
+  return resolvedTrackerId ? getTracker(resolvedTrackerId) : null;
 }
 
 /**

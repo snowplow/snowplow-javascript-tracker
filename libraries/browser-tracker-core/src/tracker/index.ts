@@ -1561,6 +1561,15 @@ export function Tracker(
         }
       },
 
+      getAnonymousTracking: function () {
+        return configAnonymousTracking
+          ? {
+              withSessionTracking: configAnonymousSessionTracking,
+              withServerAnonymisation: configAnonymousServerTracking,
+            }
+          : false;
+      },
+
       clearUserData: clearUserDataAndCookies,
     };
 
