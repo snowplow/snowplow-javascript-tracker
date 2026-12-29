@@ -177,7 +177,7 @@ export type TrackerConfiguration = {
    * An existing domain user ID in the id cookie is never replaced.
    * Not used while anonymous tracking is enabled, or after `clearUserData`.
    */
-  domainUserId?: string;
+  initialDomainUserId?: string;
   /**
    * Use to configure built in contexts
    * @defaultValue `{ webPage: true, session: false, browser: false }`
