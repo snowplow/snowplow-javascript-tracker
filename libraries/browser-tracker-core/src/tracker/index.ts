@@ -1405,11 +1405,14 @@ export function Tracker(
       },
 
       setInitialDomainUserId: function (id: string) {
-        if (configInitialDomainUserId !== undefined) {
-          return;
-        }
         if (!isValidDomainUserId(id)) {
           LOG.warn('setInitialDomainUserId must be given a UUID, ignoring it');
+          return;
+        }
+        if (configInitialDomainUserId !== undefined) {
+          if (configInitialDomainUserId !== id) {
+            LOG.warn('An initial domain user ID is already set, ignoring the new one');
+          }
           return;
         }
         configInitialDomainUserId = id;

@@ -445,7 +445,8 @@ export interface BrowserTracker {
   /**
    * Set the domain user ID that `disableAnonymousTracking()` uses if no domain user ID is stored by then.
    * It is kept in memory only: never stored, and never sent while anonymous tracking is enabled.
-   * Ignored if `id` is not a UUID, or while an ID from the `initialDomainUserId` option or an earlier call is pending.
+   * Ignored, with a warning, if `id` is not a UUID, or while a different ID from the `initialDomainUserId` option
+   * or an earlier call is pending.
    * Like the `initialDomainUserId` option, it is dropped when anonymous tracking is disabled, used or not,
    * and by `clearUserData` unless `preserveUser` is set.
    *

@@ -291,6 +291,16 @@ describe('setInitialDomainUserId', () => {
       tracker.trackPageView();
 
       expect(payloads[0].duid).toBe(EXISTING_ID);
+      expect(warnSpy).toHaveBeenCalledTimes(1);
+    });
+
+    it('does not log a warning when the same ID is set again', () => {
+      const { tracker } = trackerWithPayloads({ anonymousTracking: true });
+
+      tracker.setInitialDomainUserId(DOMAIN_USER_ID);
+      tracker.setInitialDomainUserId(DOMAIN_USER_ID);
+
+      expect(warnSpy).not.toHaveBeenCalled();
     });
 
     it('ignores an ID that is not a UUID and logs a warning', () => {
