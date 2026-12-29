@@ -807,6 +807,10 @@ export function Tracker(
       }
 
       const sesCookieSet = configStateStorageStrategy != 'none' && !!getSnowplowCookieValue('ses');
+      if (configInitialDomainUserId && !configAnonymousTracking && !getSnowplowCookieValue('id')) {
+        // loadDomainUserIdCookie() falls back to the in-memory ID, which would win over the initial one
+        domainUserId = '';
+      }
       const idCookie = loadDomainUserIdCookie();
 
       domainUserId = initializeDomainUserId(idCookie, configAnonymousTracking, configInitialDomainUserId);
@@ -1400,6 +1404,20 @@ export function Tracker(
 
       getDomainUserId: function () {
         return loadDomainUserIdCookie()[1];
+      },
+
+      setInitialDomainUserId: function (id: string) {
+        if (!isValidDomainUserId(id)) {
+          LOG.warn('setInitialDomainUserId must be given a UUID, ignoring it');
+          return;
+        }
+        if (configInitialDomainUserId !== undefined) {
+          if (configInitialDomainUserId !== id) {
+            LOG.warn('An initial domain user ID is already set, ignoring the new one');
+          }
+          return;
+        }
+        configInitialDomainUserId = id;
       },
 
       getDomainUserInfo: function () {
